@@ -2516,7 +2516,7 @@ func parseRead(f file, old *state, calls *callsRide) *state {
 	if isBuddy(f.agent) && s.Cwd == "" {
 		workbuddyMeta(s, f.path)
 	}
-	if f.agent == "reasonix" {
+	if f.agent == "reasonix" && s != nil {
 		reasonixMetadata(s, f)
 	}
 	return s

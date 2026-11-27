@@ -83,17 +83,18 @@ func (st Stats) shifted(s Summary) Summary {
 
 // Summary is one session's share of a range.
 type Summary struct {
-	Key           string        `json:"key"` // agent:id as its files are grouped, for Get
-	Agent         string        `json:"agent"`
-	ID            string        `json:"id"`
-	Cwd           string        `json:"cwd"`
-	Title         string        `json:"title"`
-	Nickname      string        `json:"nickname,omitempty"`
-	Last          time.Time     `json:"last"`
-	Role          string        `json:"role,omitempty"`
-	ParentSession string        `json:"parent_session,omitempty"`
-	RootSession   string        `json:"root_session,omitempty"`
-	ModelEffort   []ModelEffort `json:"model_effort,omitempty"`
+	Key             string        `json:"key"` // agent:id as its files are grouped, for Get
+	Agent           string        `json:"agent"`
+	ID              string        `json:"id"`
+	Cwd             string        `json:"cwd"`
+	Title           string        `json:"title"`
+	UsageIncomplete bool          `json:"usage_incomplete,omitempty"`
+	Nickname        string        `json:"nickname,omitempty"`
+	Last            time.Time     `json:"last"`
+	Role            string        `json:"role,omitempty"`
+	ParentSession   string        `json:"parent_session,omitempty"`
+	RootSession     string        `json:"root_session,omitempty"`
+	ModelEffort     []ModelEffort `json:"model_effort,omitempty"`
 	// Gateway: magpie knows the session only from the gateway's records
 	// (MergeExternalStats). The agent left no file magpie reads, so it has
 	// no folder, and no prompt unless gateway conversations were recorded
@@ -378,6 +379,7 @@ func statsOfRange(days int, today time.Time, files []file, copies map[string]str
 		tools, skills    map[string]int
 		skillLast        map[string]string
 		perDate          []dayShare
+		dates            map[string]bool
 	}
 	shares := map[string]*share{}
 	apps := appsOf(files)
@@ -447,7 +449,8 @@ func statsOfRange(days int, today time.Time, files []file, copies map[string]str
 			}
 			pd := &sh.perDate[pi]
 			for model, t := range d.Models.all() {
-				if !t.zero() {
+				// Reasonix 2.x records model presence without session token counts.
+				if !t.zero() || f.agent == "reasonix" {
 					mi := slices.IndexFunc(sh.models, func(m modelShare) bool { return m.model == model })
 					if mi < 0 {
 						sh.models = append(sh.models, modelShare{model: model})
@@ -457,6 +460,11 @@ func statsOfRange(days int, today time.Time, files []file, copies map[string]str
 					pd.counted = true
 					pd.output += t.Output
 				}
+			}
+			// A Reasonix history can retain authored turns without a token
+			// receipt or per-message model. Presence is still known.
+			if f.agent == "reasonix" && d.Prompts+d.Replies > 0 {
+				sh.dates[date] = true
 			}
 			sh.prompts += d.Prompts
 			sh.replies += d.Replies

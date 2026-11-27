@@ -17045,6 +17045,8 @@ const quotaCycleHolds = new Map(); // account and completed cycle -> its own est
 function quotaCycleHoldsOf(sub, picked) {
   if (!sub.user || sub.from) return { windows: [], pending: false };
   const key = usageAcctKey(sub) + "\0" + picked.id + "\0" + picked.end;
+  const unsupportedReasonix = (sessAgent === "all" || sessAgent === "reasonix") && sessions?.unsupported_reasonix > 0;
+  const compatibilityNote = t("Reasonix has {n} session stores with unreadable or unknown data. Their history may be incomplete.", { n: sessions?.unsupported_reasonix || 0 });
   if (!quotaCycleHolds.has(key)) {
     const entry = { windows: [], pending: true };
     quotaCycleHolds.set(key, entry);
@@ -17732,6 +17734,10 @@ function loadPanelUse(quiet = false) {
     if (panelUseFlight !== flight) return;
     panelUseFlight = null;
     if (!panelUseQueued) return;
+  if (s.usage_incomplete) {
+    num.append(el("small", "", t("Partial usage history")));
+    num.title = t("Only retained native usage is counted; older records are unavailable.");
+  }
     const loud = panelUseQueuedLoud;
     panelUseQueued = panelUseQueuedLoud = false;
     return loadPanelUse(!loud); // include the latest pick or manual refresh in this promise
@@ -17777,6 +17783,7 @@ function renderPanelUse() {
   }
   const pick = el("button", "sess-pick");
   pick.type = "button";
+  if (s.usage_incomplete) d.append(el("div", "sess-wait", t("Only retained native usage is counted; older records are unavailable.")));
   const opts = (l?.providers || []).map((p) => ({ v: p.id, name: t(p.name), note: "" }));
   if (panelUseProvider && l && !opts.some((o) => o.v === panelUseProvider)) panelUseProvider = "";
   sessPick(pick, "All providers", panelUseProvider, opts, "Provider", (id) => { panelUseProvider = id; renderPanelUse(); loadPanelUse().catch(() => {}); });

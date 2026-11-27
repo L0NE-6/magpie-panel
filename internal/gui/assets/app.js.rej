@@ -1,0 +1,20 @@
+--- internal/gui/assets/app.js
++++ internal/gui/assets/app.js
+@@ -17056,7 +17058,7 @@ function renderSessions() {
+     stats.classList.remove("six");
+     stats.classList.add("empty");
+     const filtered = sessAgent !== "all" || sessModel || sessFolder || q;
+-    stats.append(el("div", "none", !all.length && !rows.length ? t("No sessions yet. Claude Code's, Codex's, OpenCode's and Pi's sessions on this computer show up here, with what each cost and the command that resumes it.") : filtered ? t("No session matches.") : t("Nothing in this range.")));
++    stats.append(el("div", "none", unsupportedReasonix ? compatibilityNote : !all.length && !rows.length ? t("No sessions yet. Claude Code's, Codex's, OpenCode's and Pi's sessions on this computer show up here, with what each cost and the command that resumes it.") : filtered ? t("No session matches.") : t("Nothing in this range.")));
+     box.hidden = true;
+     chart.hidden = true;
+     grid.hidden = true;
+@@ -17133,7 +17135,7 @@ function renderSessions() {
+       : t(sessTotal === 1 ? "{n} session" : "{n} sessions", { n: sessTotal }));
+   }
+   if (dirs) parts.push(dirs);
+-  $("#sessNote").textContent = parts.join(" · ");
++  $("#sessNote").textContent = unsupportedReasonix ? compatibilityNote : parts.join(" · ");
+ }
+ 
+ // sessSums adds up usage rows by one of their fields, the most tokens first

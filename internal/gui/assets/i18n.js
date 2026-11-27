@@ -4,6 +4,9 @@
 // works. {name} slots are filled by t(str, vars).
 const I18N = {
   zh: {
+    "Reasonix has {n} session stores with unreadable or unknown data. Their history may be incomplete.": "有 {n} 个 Reasonix 会话存储存在无法读取或未知的数据，其历史可能不完整。",
+    "Partial usage history": "用量历史不完整",
+    "Only retained native usage is counted; older records are unavailable.": "仅统计现存的本地用量记录，缺失的历史记录无法计入。",
     "disabled": "已停用",
     "Disabled in Settings › Models ({pattern}): refused on every route": "已在 设置 › 模型 中停用（{pattern}）：所有路由都会拒绝",
     "Check {model} on {provider}": "在 {provider} 上检查 {model}",
@@ -7669,6 +7672,9 @@ const I18N = {
     "Unknown: {why}": "未知：{why}",
     "{used} used, no limit": "已用 {used}，無上限",
     "{used} of {limit} used": "已用 {used} / {limit}",
+    "Reasonix has {n} session stores with unreadable or unknown data. Their history may be incomplete.": "読み取れない、または未知のデータを含む Reasonix セッションストアが {n} 件あります。履歴が不完全な可能性があります。",
+    "Partial usage history": "使用履歴が不完全です",
+    "Only retained native usage is counted; older records are unavailable.": "保存されているローカル使用記録のみを集計します。失われた履歴は含まれません。",
     "{plan} plan, shared by its account's keys": "{plan} 方案，同帳號的金鑰共用",
     "the plan's, shared by its account's keys": "方案額度，同帳號的金鑰共用",
     "{n} pay-as-you-go left": "按量付費還剩 {n}",
@@ -11495,6 +11501,9 @@ const I18N = {
     "Pinned": "ピン留め",
     "Pin": "ピン留め",
     "Keep": "残す",
+    "Reasonix has {n} session stores with unreadable or unknown data. Their history may be incomplete.": "{n} Reasonix-Sitzungsspeicher enthalten unlesbare oder unbekannte Daten. Ihr Verlauf ist möglicherweise unvollständig.",
+    "Partial usage history": "Unvollständiger Nutzungsverlauf",
+    "Only retained native usage is counted; older records are unavailable.": "Nur erhaltene lokale Nutzungsdaten werden gezählt; ältere Datensätze sind nicht verfügbar.",
     "Kept": "残しました",
     "Archive": "アーカイブ",
     "Restored": "元に戻しました",

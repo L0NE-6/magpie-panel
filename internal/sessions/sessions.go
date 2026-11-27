@@ -110,10 +110,13 @@ type ModelEffort struct {
 
 // CodexIdentity is a Codex thread's confirmed role and parent chain.
 type CodexIdentity struct {
-	ID            string `json:"id"`
-	Role          string `json:"role"`
-	ParentSession string `json:"parent_session,omitempty"`
-	RootSession   string `json:"root_session,omitempty"`
+	ID string `json:"id"`
+	// UsageIncomplete means native history cannot establish a complete total.
+	// Reasonix's native turn ledger uses a sequence across all turns.
+	UsageIncomplete bool   `json:"usage_incomplete,omitempty"`
+	Role            string `json:"role"`
+	ParentSession   string `json:"parent_session,omitempty"`
+	RootSession     string `json:"root_session,omitempty"`
 }
 
 // Session is one agent session.
@@ -167,7 +170,8 @@ type Session struct {
 	// parentSession, isSeeded): the fork's requests open as that one's do,
 	// so a reply id that names the fork is taken over the opening only for
 	// a fork of the opening's session (gui's ownerOf)
-	ForkOf string `json:"-"`
+	ForkOf          string `json:"-"`
+	UsageIncomplete bool   `json:"usage_incomplete,omitempty"`
 	// SeedConvs are the conversation ids the fork's copied events opened
 	// (dshConvs), which its seed's end takes off Convs: the source's
 	// opening is what a fork and its source share, and dsh's current
@@ -264,6 +268,10 @@ type state struct {
 // embedded so the cache's JSON keeps its keys; a read through a state goes
 // through more() and a write through own(), as a nil one has no fields.
 type StateMore struct {
+	UsageIncomplete       bool              `json:"usage_incomplete,omitempty"`
+	ReasonixAt            int64             `json:"reasonix_at,omitempty"`
+	ReasonixCwd           string            `json:"reasonix_cwd,omitempty"`
+	ReasonixSeq           uint64            `json:"reasonix_seq,omitempty"`
 	DBRevision            string            `json:"db_revision,omitempty"`
 	CodexIdentityConflict bool              `json:"codex_identity_conflict,omitempty"`
 	CodexNickname         string            `json:"codex_nickname,omitempty"`
@@ -2260,6 +2268,7 @@ func assembleListed(fs []file, price func(string) *catalog.Price, codexTitle fun
 		if st == nil {
 			continue
 		}
+		s.UsageIncomplete = s.UsageIncomplete || st.UsageIncomplete
 		if f.main {
 			if s.Cwd == "" {
 				s.Cwd = st.Cwd
@@ -2324,7 +2333,7 @@ func assembleListed(fs []file, price func(string) *catalog.Price, codexTitle fun
 			// which call went over a long-context tier isn't known here
 			m.Cost, m.Priced = p.At(0).CostSplit(m.Input, m.Output, m.CacheRead, m.CacheWrite, m.CacheWrite1h), true
 			s.Cost += m.Cost
-		} else {
+		} else if !m.Tokens.zero() {
 			s.Unpriced++
 		}
 		s.Tokens.add(m.Tokens)
@@ -2379,6 +2388,8 @@ func parserFor(agent string) sessionParser {
 		return sessionParser{grow: parseGrok}
 	case "kimi":
 		return sessionParser{grow: parseKimi}
+	case "reasonix":
+		return sessionParser{line: reasonixLine}
 	case "droid":
 		return sessionParser{grow: parseDroid}
 	case "agy":
@@ -2455,6 +2466,12 @@ func parseRead(f file, old *state, calls *callsRide) *state {
 	if f.agent == "codex" {
 		head = func(b []byte) bool { return codexHead(s, b, f.main) }
 	}
+	if f.agent == "reasonix" {
+		s.ID = f.m().sid
+		if !f.main {
+			head = reasonixUsageHead
+		}
+	}
 	line := func(b []byte, _, _ int64) bool {
 		parser.line(s, b, f.main)
 		return true
@@ -2491,6 +2508,9 @@ func parseRead(f file, old *state, calls *callsRide) *state {
 	}
 	if isBuddy(f.agent) && s.Cwd == "" {
 		workbuddyMeta(s, f.path)
+	}
+	if f.agent == "reasonix" {
+		reasonixMetadata(s, f)
 	}
 	return s
 }

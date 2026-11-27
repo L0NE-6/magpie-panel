@@ -44,7 +44,8 @@ type sessionJSON struct {
 }
 
 type sessionsJSON struct {
-	Sessions []sessionJSON `json:"sessions"`
+	Sessions            []sessionJSON `json:"sessions"`
+	UnsupportedReasonix int           `json:"unsupported_reasonix,omitempty"`
 	// Terminal is set where magpie can open Terminal on the session: the
 	// Mac app, not a browser tab that may be on another computer.
 	Terminal bool     `json:"terminal"`

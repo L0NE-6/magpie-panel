@@ -187,6 +187,18 @@ var reasonixUsageKind = lazyre.New(`"(?:kind|recordType)"\s*:\s*"(?:usage|checkp
 // first scan buffer, before gathering a potentially multi-megabyte line.
 func reasonixUsageHead(b []byte) bool { return reasonixUsageKind.Match(b) }
 
+// reasonixUsage is a usage record, in whichever of the two shapes holds it.
+type reasonixUsage struct {
+	Prompt    int    `json:"promptTokens"`
+	Output    int    `json:"completionTokens"`
+	Hit       int    `json:"cacheHitTokens"`
+	Model     string `json:"model"`
+	Estimated bool   `json:"estimated"`
+	CostQuote struct {
+		ModelRef string `json:"modelRef"`
+	} `json:"costQuote"`
+}
+
 func reasonixLine(s *state, b []byte, main bool) {
 	if !main {
 		var e struct {
@@ -196,18 +208,12 @@ func reasonixLine(s *state, b []byte, main bool) {
 			Kind      string `json:"kind"`
 			At        int64  `json:"createdAt"`
 			Compacted uint64 `json:"compactedThroughSeq"`
-			// a ledger line keeps its usage at the top level, and the model
-			// it names may be only in the quote beside it
-			Usage *struct {
-				Prompt    int    `json:"promptTokens"`
-				Output    int    `json:"completionTokens"`
-				Hit       int    `json:"cacheHitTokens"`
-				Model     string `json:"model"`
-				Estimated bool   `json:"estimated"`
-				CostQuote struct {
-					ModelRef string `json:"modelRef"`
-				} `json:"costQuote"`
-			} `json:"usage"`
+			// A native turn ledger nests its usage under `event`; a wire log
+			// keeps it at the top level. Both are read here.
+			Event struct {
+				Usage *reasonixUsage `json:"usage"`
+			} `json:"event"`
+			Usage *reasonixUsage `json:"usage"`
 		}
 		if json.Unmarshal(b, &e) != nil {
 			s.own().UsageIncomplete = true
@@ -227,22 +233,33 @@ func reasonixLine(s *state, b []byte, main bool) {
 		}
 		// a ledger line may say its record in `recordType` or in `kind`; the
 		// ones this reads are usage either way
-		if (e.Record != "" && e.Record != "event") || e.Kind != "usage" || e.Usage == nil || e.Seq == 0 || e.Seq <= s.more().ReasonixSeq {
+		u := e.Event.Usage
+		if u == nil {
+			u = e.Usage
+		}
+		if (e.Record != "" && e.Record != "event") || e.Kind != "usage" || u == nil || e.Seq == 0 || e.Seq <= s.more().ReasonixSeq {
 			return
 		}
 		// Sequence numbers increase across turns in one native ledger. Persist
 		// the usage watermark with the aggregate, including after a cold start.
 		s.own().ReasonixSeq = e.Seq
-		u := e.Usage
 		if u.Model == "" {
 			// the usage line may name its model only in the quote beside it
 			u.Model = strings.TrimPrefix(strings.TrimSpace(u.CostQuote.ModelRef), "magpie/")
 		}
-		if u.Estimated || u.Model == "" || u.Prompt < 0 || u.Output < 0 || u.Hit < 0 || u.Hit > u.Prompt || e.At <= 0 {
+		if u.Estimated || u.Model == "" || u.Prompt < 0 || u.Output < 0 || u.Hit < 0 || u.Hit > u.Prompt {
 			s.own().UsageIncomplete = true
 			return
 		}
+		// a ledger line carries the time of the turn only sometimes; the
+		// file's own is when it was written (droid.go, liveagent.go)
 		at := time.UnixMilli(e.At)
+		if e.At <= 0 {
+			at = s.Last
+			if at.IsZero() {
+				at = time.Unix(0, s.Mod)
+			}
+		}
 		s.saw(at, false)
 		// Reasoning is part of completion; sessionCache* and context* fields
 		// are gauges, not additional billable usage.
@@ -308,7 +325,7 @@ func reasonixMetadata(s *state, f file) {
 	if !f.main {
 		return
 	}
-	s.DBRevision = f.m().rev
+	s.own().DBRevision = f.m().rev
 	s.own().UsageIncomplete = f.m().manifest == "" || strings.HasSuffix(f.m().rev, ":no-ledger")
 	if f.m().manifest == "" {
 		s.Cwd, s.Named, s.Custom = s.more().ReasonixCwd, "", ""
@@ -319,7 +336,8 @@ func reasonixMetadata(s *state, f file) {
 	if err != nil || json.Unmarshal(b, &m) != nil {
 		return
 	}
-	s.Cwd, s.Named, s.Custom, s.DBRevision = m.Cwd, m.Title, m.Custom, f.m().rev
+	m0 := s.own()
+	s.Cwd, m0.Named, m0.Custom, m0.DBRevision = m.Cwd, m.Title, m.Custom, f.m().rev
 	if s.Cwd == "" {
 		s.Cwd = s.more().ReasonixCwd
 	}

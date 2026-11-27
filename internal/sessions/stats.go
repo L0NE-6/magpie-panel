@@ -379,7 +379,6 @@ func statsOfRange(days int, today time.Time, files []file, copies map[string]str
 		tools, skills    map[string]int
 		skillLast        map[string]string
 		perDate          []dayShare
-		dates            map[string]bool
 	}
 	shares := map[string]*share{}
 	apps := appsOf(files)
@@ -460,11 +459,6 @@ func statsOfRange(days int, today time.Time, files []file, copies map[string]str
 					pd.counted = true
 					pd.output += t.Output
 				}
-			}
-			// A Reasonix history can retain authored turns without a token
-			// receipt or per-message model. Presence is still known.
-			if f.agent == "reasonix" && d.Prompts+d.Replies > 0 {
-				sh.dates[date] = true
 			}
 			sh.prompts += d.Prompts
 			sh.replies += d.Replies
@@ -584,7 +578,8 @@ func statsOfRange(days int, today time.Time, files []file, copies map[string]str
 		sum := Summary{Key: key, Agent: cmp.Or(s.App, s.Agent), ID: s.ID, Cwd: cmp.Or(folder[key], s.Cwd), Title: clip(s.Title, titleKept),
 			Nickname: s.Nickname,
 			Last:     s.Last, Role: s.Role, ParentSession: s.ParentSession, RootSession: s.RootSession, Priced: true, Active: sh.active / 1000, Models: []string{}, Days: []int{},
-			Prompts: sh.prompts, Replies: sh.replies, tools: countsOf(sh.tools, nil), skills: countsOf(sh.skills, sh.skillLast)}
+			Prompts: sh.prompts, Replies: sh.replies, tools: countsOf(sh.tools, nil), skills: countsOf(sh.skills, sh.skillLast),
+			UsageIncomplete: s.UsageIncomplete}
 		for _, n := range sh.tools {
 			sum.ToolCalls += n
 		}

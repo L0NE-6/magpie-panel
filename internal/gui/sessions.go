@@ -142,6 +142,9 @@ func sessionRoutes(mux *http.ServeMux, w Windows) {
 		}
 		// an uninstalled agent's rows that were taken off the list
 		list = sessions.ForgottenOut(list)
+		// a native store this reader cannot open is said, not silently
+		// counted as no sessions; the listing above is what finds them
+		out.UnsupportedReasonix = sessions.UnsupportedReasonixStores()
 		nativeKeys := make(map[string]bool, len(list))
 		for _, s := range list {
 			// its copies' and subagents' ids among them
@@ -191,9 +194,10 @@ func sessionRoutes(mux *http.ServeMux, w Windows) {
 		}
 		listsRowed.Add(1)
 		tag := writeJSONRows(rw, r, "sessions", out.Sessions, struct {
-			Terminal bool     `json:"terminal"`
-			Dirs     []string `json:"dirs"`
-		}{out.Terminal, out.Dirs})
+			Terminal            bool     `json:"terminal"`
+			Dirs                []string `json:"dirs"`
+			UnsupportedReasonix int      `json:"unsupported_reasonix,omitempty"`
+		}{out.Terminal, out.Dirs, out.UnsupportedReasonix})
 		if tag != "" && logKnown {
 			now.made, now.tag = made, tag
 			listTags.Lock()

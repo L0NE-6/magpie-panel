@@ -15,6 +15,7 @@ import (
 	"bufio"
 	"bytes"
 	"cmp"
+	"encoding/json"
 	"errors"
 	"io"
 	"io/fs"
@@ -2442,6 +2443,20 @@ func parseRead(f file, old *state, calls *callsRide) *state {
 	if f.agent == "codex" && old != nil && old.Codex == nil {
 		old = nil
 	}
+	// Reasonix keeps three shapes of history, and two of them are read whole:
+	// a content store by its manifest, a wire log by its frames and the
+	// telemetry beside them. Only the native ledger goes line by line below.
+	if f.agent == "reasonix" {
+		if strings.HasPrefix(f.m().rev, reasonixStoreRevision) {
+			return parseReasonixStore(f)
+		}
+		if strings.HasSuffix(f.path, ".wire.jsonl") {
+			return parseReasonixWire(f)
+		}
+		if old != nil && (old.ID != f.m().sid || f.main && !strings.HasPrefix(old.more().DBRevision, reasonixRevision)) {
+			old = nil
+		}
+	}
 	parser := parserFor(f.agent)
 	if parser.whole != nil {
 		return parser.whole(f)
@@ -2478,6 +2493,16 @@ func parseRead(f file, old *state, calls *callsRide) *state {
 		// line whose sessionId is not ours: ours has to be known before the
 		// scan, not after it (reasonixMetadata sets it too, further down)
 		s.ID = f.m().sid
+		// a wire log says in its sidecar when it was truncated, and a
+		// truncated log cannot establish a complete total. Set before the
+		// scan so a line that finds its own reason can still raise it
+		if strings.HasSuffix(f.path, ".wire.jsonl") {
+			var meta struct {
+				Truncated bool `json:"truncated"`
+			}
+			b, err := os.ReadFile(strings.TrimSuffix(f.path, ".jsonl") + ".meta.json")
+			s.own().UsageIncomplete = err == nil && json.Unmarshal(b, &meta) == nil && meta.Truncated
+		}
 	}
 	if f.agent == "codex" {
 		head = func(b []byte) bool { return codexHead(s, b, f.main) }
@@ -3161,6 +3186,14 @@ func resumeCommand(distro, agent, id, cwd, path string) string {
 		run = "droid --resume " + id
 	case "kimi":
 		run = "kimi --session " + id
+	case "reasonix":
+		// a content store resumes by the session id; a transcript or a turn
+		// ledger by the file it is kept in
+		arg := path
+		if base := filepath.Base(path); base == "events.frames" || base == "events.jsonl" {
+			arg = id
+		}
+		run = "reasonix --resume " + shellQuote(arg)
 	case "agy":
 		// --conversation picks it up from any folder; one started on
 		// magpie's gateway needs the variables and --model it was

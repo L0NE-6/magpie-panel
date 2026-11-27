@@ -367,7 +367,8 @@ func (m *StateMore) zero() bool {
 		len(m.CodexAgentConflicts) == 0 && m.Named == "" && m.Custom == "" && m.First == "" && m.Task == "" && !m.TaskRead && m.SubMeta == nil &&
 		len(m.Convs) == 0 && len(m.ResponseIDs) == 0 && len(m.SeedConvs) == 0 && len(m.TurnConvs) == 0 &&
 		m.Root == "" && m.Leaf == "" && len(m.Compacts) == 0 && m.Since.IsZero() &&
-		m.Grok == nil && m.Droid == nil && m.Kimi == nil && m.Agy == nil && m.Dsh == nil && m.Cline == nil
+		m.Grok == nil && m.Droid == nil && m.Kimi == nil && m.Agy == nil && m.Dsh == nil && m.Cline == nil &&
+		m.ReasonixAt == 0 && m.ReasonixCwd == "" && m.ReasonixSeq == 0 && !m.UsageIncomplete
 }
 
 // day is one local date's share of a file: tokens by model, and the time
@@ -1051,7 +1052,7 @@ func allFilesWith(kept *filesKept, zcode func() []file) []file {
 	lists := callFileLists(codexFiles())
 	lists = append(lists, openCodeFiles(), piFiles(), raftFiles(), cindyFiles(), wslFiles("pi", "raft", "omp", "kimi", "antigravity", "agy"), zcode())
 	lists = append(lists, dshFiles(), clineFiles(), ccFiles("qoder", QoderDir("qoder")), ccFiles("qoder-cn", QoderDir("qoder-cn")),
-		grokFiles(), workbuddyFiles(), workbuddyAIFiles(), codebuddyFiles(), droidFiles(), ompFiles(), cursorFiles(), hermesFiles(), almaFiles(), openmausbotFiles(), catpawFiles(), liveagentFiles(), kimiFiles(), agyFiles(),
+		grokFiles(), workbuddyFiles(), workbuddyAIFiles(), codebuddyFiles(), droidFiles(), ompFiles(), cursorFiles(), hermesFiles(), almaFiles(), reasonixFiles(), openmausbotFiles(), catpawFiles(), liveagentFiles(), kimiFiles(), agyFiles(),
 		antigravityFiles()) // #2190
 	// each lister asked Reads already; a file listed under another
 	// agent's name is held to that agent too
@@ -1145,6 +1146,9 @@ func Dirs() []string {
 	}
 	out := ClaudeDirs()
 	out = append(out, CodexDirs()...)
+	if len(reasonixSessionDirs()) != 0 || len(reasonixStoreDirs()) != 0 {
+		out = append(out, ReasonixDir())
+	}
 	var named []os.FileInfo
 	for _, d := range []struct{ dir, sessions string }{
 		{OpenCodeDir(), OpenCodeDir()},
@@ -1861,6 +1865,9 @@ func refresh(want, all []file) {
 				j.parsed = parseWith(j.f, old, calls)
 				end()
 				release()
+				if j.parsed == nil {
+					continue
+				}
 				if j.parsed.Agent != j.f.agent {
 					n := *j.parsed // a parser may hand back old, which readers hold
 					n.Agent = j.f.agent
@@ -2268,7 +2275,7 @@ func assembleListed(fs []file, price func(string) *catalog.Price, codexTitle fun
 		if st == nil {
 			continue
 		}
-		s.UsageIncomplete = s.UsageIncomplete || st.UsageIncomplete
+		s.UsageIncomplete = s.UsageIncomplete || st.more().UsageIncomplete
 		if f.main {
 			if s.Cwd == "" {
 				s.Cwd = st.Cwd

@@ -2474,9 +2474,6 @@ func parseRead(f file, old *state, calls *callsRide) *state {
 
 	headBytes := headOf(f.path)
 	var s *state
-	if os.Getenv("MAGPIE_SESSIONS_PROBE") != "" && f.agent == "reasonix" {
-		println("[probe]", filepath.Base(f.path), "old", old != nil)
-	}
 	if old != nil && !packed(f.path) && f.size >= old.Size && old.Off <= f.size && sameHead(headBytes, old.Head, int(old.HeadSize)) && old.ContentHash != (digest{}) && prefixHash(f.path, old.Size) == old.ContentHash {
 		s = old.clone()
 	} else {

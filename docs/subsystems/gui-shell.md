@@ -1560,7 +1560,14 @@ v0.1.4166's release check waited on the dialog with no gateway
 `TestSettleOffersTheChosenFolderAgain`, `TestInstallableRefuses` in
 [`install_test.go`](../../internal/update/install_test.go),
 `TestInstallWordsEveryLanguage` and `TestInstallDialogSaysTheDownloadCanGo`.
-
+In a narrow native window the Usage page keeps the head row of #1599 (the sum
+at the right, `.usage-head.tight`), wraps KPI sub-lines rather than cutting
+them short, and hides any chart date that would collide with its neighbour.
+Sessions' agent strip keeps its own horizontal scrolling and retains the
+selected agent in view (#929). The tray's period buttons stay connected across
+an answer, so a redraw between pressing and releasing one still delivers its
+click. `usage-narrow.test.cjs` and `panel-usage-period.test.cjs` guard these
+layout and interaction paths.
 ## Verification
 
 The session readers include Cursor CLI chat stores, Cursor editor project

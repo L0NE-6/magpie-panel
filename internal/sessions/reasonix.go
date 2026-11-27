@@ -222,7 +222,9 @@ func reasonixLine(s *state, b []byte, main bool) {
 			}
 			return
 		}
-		if e.Record != "event" || e.Kind != "usage" || e.Event.Usage == nil || e.Seq == 0 || e.Seq <= s.more().ReasonixSeq {
+		// a ledger line may say its record in `recordType` or in `kind`; the
+		// ones this reads are usage either way
+		if (e.Record != "" && e.Record != "event") || e.Kind != "usage" || e.Event.Usage == nil || e.Seq == 0 || e.Seq <= s.more().ReasonixSeq {
 			return
 		}
 		// Sequence numbers increase across turns in one native ledger. Persist

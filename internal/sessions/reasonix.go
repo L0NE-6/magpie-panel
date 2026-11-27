@@ -290,6 +290,9 @@ func reasonixLine(s *state, b []byte, main bool) {
 }
 
 func reasonixMetadata(s *state, f file) {
+	if s == nil {
+		return
+	}
 	s.ID = f.m().sid
 	if !f.main {
 		return

@@ -17465,7 +17465,8 @@ function quotaVerdict(line) {
 // all but on it (#2079): it is taller, and the gap between what was left and
 // the even burn is shaded, green where it is above (it lasts) and amber
 // where it is below (it runs out first), so which side it is on shows
-// without reading an angle.let sparkClips = 0;
+// without reading an angle.
+let sparkClips = 0;
 function quotaSpark(q, w) {
   if (quotaRange === "off") return null;
   const line = quotaWindowLine(q, w);
@@ -18043,7 +18044,9 @@ function renderPanelQuota(lazy) {
     // the accounts in full; none of them, the one in sight; folded, none
     const shut = all && quotaAllFolded(qs[0].provider);
     const full = qs.length > 1 ? qs.filter((q) => usageAcctOpen(q, qs)) : qs;
+    if (!shut) for (const q of full.length ? full : [usageShown(qs)]) {
     if (!shut) for (const q of full.length ? full : [usageShown(qs)]) g.append(panelQuotaCard(q, first && sameUser(q.user, first.user)));
+    }
     if (qs.length > 1 && !shut) g.append(usageMore(qs, "pq-more"));
     box.append(g);
   }

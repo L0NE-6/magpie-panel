@@ -210,7 +210,9 @@ func reasonixLine(s *state, b []byte, main bool) {
 			s.own().UsageIncomplete = true
 			return
 		}
-		if e.Session != s.ID {
+		// a ledger line may leave the session out; only a line naming
+		// another one is not this conversation's
+		if e.Session != "" && e.Session != s.ID {
 			s.own().UsageIncomplete = true
 			return
 		}

@@ -196,15 +196,18 @@ func reasonixLine(s *state, b []byte, main bool) {
 			Kind      string `json:"kind"`
 			At        int64  `json:"createdAt"`
 			Compacted uint64 `json:"compactedThroughSeq"`
-			Event     struct {
-				Usage *struct {
-					Prompt    int    `json:"promptTokens"`
-					Output    int    `json:"completionTokens"`
-					Hit       int    `json:"cacheHitTokens"`
-					Model     string `json:"model"`
-					Estimated bool   `json:"estimated"`
-				} `json:"usage"`
-			} `json:"event"`
+			// a ledger line keeps its usage at the top level, and the model
+			// it names may be only in the quote beside it
+			Usage *struct {
+				Prompt    int    `json:"promptTokens"`
+				Output    int    `json:"completionTokens"`
+				Hit       int    `json:"cacheHitTokens"`
+				Model     string `json:"model"`
+				Estimated bool   `json:"estimated"`
+				CostQuote struct {
+					ModelRef string `json:"modelRef"`
+				} `json:"costQuote"`
+			} `json:"usage"`
 		}
 		if json.Unmarshal(b, &e) != nil {
 			s.own().UsageIncomplete = true
@@ -224,13 +227,17 @@ func reasonixLine(s *state, b []byte, main bool) {
 		}
 		// a ledger line may say its record in `recordType` or in `kind`; the
 		// ones this reads are usage either way
-		if (e.Record != "" && e.Record != "event") || e.Kind != "usage" || e.Event.Usage == nil || e.Seq == 0 || e.Seq <= s.more().ReasonixSeq {
+		if (e.Record != "" && e.Record != "event") || e.Kind != "usage" || e.Usage == nil || e.Seq == 0 || e.Seq <= s.more().ReasonixSeq {
 			return
 		}
 		// Sequence numbers increase across turns in one native ledger. Persist
 		// the usage watermark with the aggregate, including after a cold start.
 		s.own().ReasonixSeq = e.Seq
-		u := e.Event.Usage
+		u := e.Usage
+		if u.Model == "" {
+			// the usage line may name its model only in the quote beside it
+			u.Model = strings.TrimPrefix(strings.TrimSpace(u.CostQuote.ModelRef), "magpie/")
+		}
 		if u.Estimated || u.Model == "" || u.Prompt < 0 || u.Output < 0 || u.Hit < 0 || u.Hit > u.Prompt || e.At <= 0 {
 			s.own().UsageIncomplete = true
 			return

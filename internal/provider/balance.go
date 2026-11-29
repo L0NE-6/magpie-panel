@@ -10,6 +10,7 @@ package provider
 // with {key} where it wants the key in the URL (withBalanceKey).
 
 import (
+	"github.com/yetone/magpie/internal/settings"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -985,10 +986,13 @@ func readBalanceTime(b []byte, path string) (string, error) {
 		return "", fmt.Errorf("%q in the reply is not a time: %w", path, err)
 	}
 	// figures only, so a card in any language reads it: no month names
-	if y, m, d := time.Now().Date(); t.Year() == y && t.Month() == m && t.Day() == d {
-		return t.Format("15:04"), nil
+	// the reader's zone, not the server's: a magpie in a UTC container showed a
+	// UTC+8 user's balance eight hours off (#8236)
+	loc := settings.Location()
+	if y, m, d := time.Now().In(loc).Date(); t.In(loc).Year() == y && t.In(loc).Month() == m && t.In(loc).Day() == d {
+		return t.In(loc).Format("15:04"), nil
 	}
-	return t.Format("2006-01-02"), nil
+	return t.In(loc).Format("2006-01-02"), nil
 }
 
 // balanceClock reads v as a time: a Unix time in seconds, or milliseconds

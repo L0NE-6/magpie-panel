@@ -19,12 +19,22 @@ func TestRequestStateKeptAcrossACatalogFetchedAgain(t *testing.T) {
 	pageHome(t)
 	now := holdClock(t, time.Date(2026, 9, 30, 12, 0, 0, 0, time.Local))
 	p := catalog.CachePath()
+	// each write lands at its own mtime, a second apart: fileKey keeps a key
+	// by the file's size and mtime, and two writes of one length inside one
+	// filesystem tick read as the same file, so the second kept the first's
+	// key (#6572)
+	writes := 0
 	write := func(b string) {
 		t.Helper()
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 			t.Fatal(err)
 		}
 		if err := os.WriteFile(p, []byte(b), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		at := time.Now().Add(-time.Minute + time.Duration(writes)*time.Second)
+		writes++
+		if err := os.Chtimes(p, at, at); err != nil {
 			t.Fatal(err)
 		}
 	}

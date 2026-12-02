@@ -30,6 +30,18 @@ func gatewayFixture(t *testing.T, source string) string {
 	return dir
 }
 
+// warmHost starts the plugin host outside the eleven-second first-request bound
+// GatewayBegin has, so a slow start on a loaded machine is not spent inside a
+// test's own timing (#8473, #8688).
+func warmHost(t *testing.T) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+	defer cancel()
+	if err := Warm(ctx); err != nil {
+		t.Fatalf("warming the plugin host: %v", err)
+	}
+}
+
 // TestHasGatewayLooksOnceASecond: every request asks HasGateway, so it
 // reads the plugins at most once a second (#3725), and at once after magpie
 // wrote a file of its own.
@@ -249,6 +261,7 @@ func TestGatewayRunCapacityAndRelease(t *testing.T) {
 func TestGatewayHookChainRollbackAndOptions(t *testing.T) {
 	sandbox(t)
 	first := gatewayFixture(t, `export async function onRequest(body, ctx) { await Promise.resolve(); body.note = ctx.options.note; return body }`)
+	warmHost(t)
 	if err := SetOptions(first, map[string]any{"note": "first"}); err != nil {
 		t.Fatal(err)
 	}
@@ -280,6 +293,7 @@ func TestGatewayHookChainRollbackAndOptions(t *testing.T) {
 func TestGatewayHookMixedProviderPackage(t *testing.T) {
 	sandbox(t)
 	dir := gatewayFixture(t, `export function onRequest(body) { body.note="recalled";return body }`)
+	warmHost(t)
 	if err := os.WriteFile(filepath.Join(dir, "package.json"), []byte(`{"type":"module","main":"./provider.js","magpie":{"hooks":"./request.js"}}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -349,6 +363,8 @@ func TestGatewayHookTimeoutCancelsHTTPAndKeepsBody(t *testing.T) {
 	defer srv.Close()
 	source := `export async function onRequest(body, ctx) { body.note="corrupt"; await fetch(` + string(mustJSON(t, srv.URL)) + `,{signal:ctx.signal}); return body }`
 	gatewayFixture(t, source)
+	warmHost(t)
+	warmHost(t)
 	if _, err := Plugins(t.Context()); err != nil {
 		t.Fatal(err)
 	}
@@ -379,6 +395,7 @@ func TestGatewayHookCallerCancellation(t *testing.T) {
 	}))
 	defer srv.Close()
 	gatewayFixture(t, `export async function onRequest(body,ctx) { await fetch(`+string(mustJSON(t, srv.URL))+`,{signal:ctx.signal}); return body }`)
+	warmHost(t)
 	if _, err := Plugins(t.Context()); err != nil {
 		t.Fatal(err)
 	}
@@ -424,6 +441,7 @@ func mustJSON(t *testing.T, v any) []byte {
 func TestGatewayDiagnosticsAndExtendedBudget(t *testing.T) {
 	sandbox(t)
 	spec := gatewayFixture(t, `export async function onRequest(body,ctx) {
+	warmHost(t)
     await new Promise(resolve=>setTimeout(resolve,1100));
     ctx.report("private secret query", 99);
     ctx.report("ready", 12);

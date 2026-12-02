@@ -18,8 +18,11 @@ import (
 // history. Comments aren't counted, so they are never what pays for a
 // change (#5918).
 const (
-	appScriptBudget  = 1_078_505 // app.js alone
-	coreScriptBudget = 1_272_572 // every core script, app.js included
+	// +1,813 and +1,842 for a quota window's forecast verdict on the Usage and
+	// tray cards (#977): a line under the reset, its history marker beside it,
+	// and the reading that decides both
+	appScriptBudget  = 1_080_318 // app.js alone
+	coreScriptBudget = 1_274_414 // every core script, app.js included
 )
 
 // codeBytes is how many bytes of b are code: its blank lines, its lines

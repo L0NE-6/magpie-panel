@@ -183,7 +183,9 @@ for (const engine of engines) {
           await page.waitForFunction(() => !document.querySelector(".quota-curve"));
           assert.equal(await card.locator(".quota-verdict").count(), 3, "the verdicts stay with the curves off");
           await page.locator("#quotaHead #quotaTrend").click();
-          await page.locator(".sess-menu .pm-item").last().click();
+          // the list ends with "Other number of days…" now, which opens a field
+          // rather than drawing: 2 days is the preset that draws
+          await page.locator(".sess-menu .pm-item").nth(1).click();
           await card.locator(".quota-curve").waitFor();
           assert.equal(await card.locator(".quota-verdict").count(), 3);
         }

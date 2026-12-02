@@ -483,6 +483,10 @@ type host struct {
 	// slots bounds every live or retiring call together (see callLimit), so
 	// neither the calls nor the control backlog can grow without bound.
 	slots chan struct{}
+	// signIns: a sign-in this host began and the browser has not finished; its
+	// session lives in this host's map, so retiring it now loses the sign-in
+	// (#8674). Retiring still ends it, after retireWait.
+	signIns atomic.Int32
 	// streams bounds the streaming calls to the budget's windows (see
 	// streamLimit), counted apart from slots so the RPC reserve is kept.
 	streams chan struct{}
@@ -962,7 +966,7 @@ func (h *host) retire() {
 // busy is whether h is answering a call: a slot is held by every live or
 // retiring call, so this counts a call whose body is still draining too.
 func (h *host) busy() bool {
-	return len(h.slots) > 0
+	return len(h.slots) > 0 || h.signIns.Load() > 0
 }
 
 // Running is whether a host is up.
@@ -2008,6 +2012,32 @@ func callWithTimeout(ctx context.Context, method string, params, out any, timeou
 		defer cancel()
 	}
 	return h.call(ctx, method, params, out)
+}
+
+// callRetiring asks the hosts that are finishing their calls, for a call whose
+// answer only one of them has: a sign-in it began, whose session is in its own
+// map (#8674).
+func callRetiring(ctx context.Context, method string, params, out any) error {
+	hostMu.Lock()
+	hs := make([]*host, 0, len(retiring))
+	for h := range retiring {
+		if h.alive() {
+			hs = append(hs, h)
+		}
+	}
+	hostMu.Unlock()
+	var last error
+	for _, h := range hs {
+		if err := h.call(ctx, method, params, out); err != nil {
+			last = err
+			continue
+		}
+		return nil
+	}
+	if last == nil {
+		last = errors.New("no host is finishing a call")
+	}
+	return last
 }
 
 // Plugins is how each plugin fared when the host loaded it, starting the

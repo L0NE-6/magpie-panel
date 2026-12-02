@@ -1269,12 +1269,19 @@ func Authorize(ctx context.Context, provider string, method int, inputs map[stri
 		Error string `json:"error"`
 		Authorization
 	}
-	if err := Call(ctx, "authorize", map[string]any{"provider": provider, "method": method, "inputs": inputs, "account": account, "proxy": proxyOf(ctx)}, &r); err != nil {
+	h, err := get(ctx)
+	if err != nil {
+		return Authorization{}, err
+	}
+	if err := h.call(ctx, "authorize", map[string]any{"provider": provider, "method": method, "inputs": inputs, "account": account, "proxy": proxyOf(ctx)}, &r); err != nil {
 		return Authorization{}, err
 	}
 	if !r.OK {
 		return Authorization{}, failure(r.Error)
 	}
+	// this host's map now holds the session: retiring it before the browser
+	// comes back would lose the sign-in (#8674)
+	h.signIns.Store(1)
 	return r.Authorization, nil
 }
 
@@ -1306,7 +1313,11 @@ func Finish(ctx context.Context, session, code string) (Saved, error) {
 		Saved
 	}
 	if err := Call(ctx, "callback", map[string]any{"session": session, "code": code}, &r); err != nil {
-		return Saved{}, err
+		// the host that began this sign-in may be one finishing its calls: the
+		// session is in its map, not the new host's (#8674)
+		if e := callRetiring(ctx, "callback", map[string]any{"session": session, "code": code}, &r); e != nil {
+			return Saved{}, err
+		}
 	}
 	if !r.OK {
 		return Saved{}, failure(r.Error)

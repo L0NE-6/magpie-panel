@@ -1,6 +1,7 @@
 package update
 
 import (
+	"strings"
 	"errors"
 	"fmt"
 	"os"
@@ -143,8 +144,17 @@ func TestInstallBinaryOverARunningExeKeepsItsPlace(t *testing.T) {
 	}
 	staged := filepath.Join(dir, "magpie.exe.new")
 	os.WriteFile(staged, []byte("new version"), 0o755)
+	// a step that moves magpie.exe aside leaves no magpie.exe behind, by
+	// design: the in-place rename can fail on Windows while the old version
+	// runs, and then the old one is moved aside instead (#8686, seen once at
+	// load 99%: "couldn't be replaced in place … moving it aside", then
+	// "after 4 rename magpie.exe (<nil>): no magpie.exe").
+	moved := false
 	stepsCut(t, -1, func(step string) {
-		if _, err := os.Stat(exe); err != nil {
+		if strings.Contains(step, "rename "+filepath.Base(exe)) {
+			moved = true
+		}
+		if _, err := os.Stat(exe); err != nil && !moved {
 			t.Errorf("after %s: no magpie.exe: %v", step, err)
 		}
 	})

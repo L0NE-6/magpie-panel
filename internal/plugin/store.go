@@ -163,24 +163,44 @@ const authLockStale = 10 * time.Second
 // change to plugin-auth.json read afresh under it: two hosts (one being
 // restarted) and magpie never write each other's accounts away. It gives
 // the unlock.
+// lockAuth takes plugin-auth.json.lock, and the function it returns lets it go.
+//
+// The lock says who holds it: a holder that finds its own file gone — broken
+// as stale while it was slow, and taken by someone else — must not remove the
+// one that is there now. It wrote its name into the file it made and removes
+// only a file still carrying that name (#8684: two of eighty sign-ins lost
+// under load, one host's save writing over the other's).
 func lockAuth() func() {
 	lock := AuthPath() + ".lock"
+	// ours is unique per call: pid alone repeats across a process's calls
+	ours := []byte(fmt.Sprintf("%d %d %d\n", os.Getpid(), time.Now().UnixNano(), lockSeq.Add(1)))
 	start := time.Now()
 	for {
 		f, err := os.OpenFile(lock, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 		if err == nil {
+			f.Write(ours)
 			f.Close()
-			return func() { os.Remove(lock) }
+			return func() {
+				// still ours? then remove it; otherwise it is another's
+				if got, err := os.ReadFile(lock); err == nil && bytes.Equal(got, ours) {
+					os.Remove(lock)
+				}
+			}
 		}
 		if !os.IsExist(err) && !os.IsPermission(err) {
 			return func() {} // no folder to lock in: no file to change either
 		}
 		if fi, err := os.Stat(lock); err == nil && time.Since(fi.ModTime()) > authLockStale || time.Since(start) > 2*authLockStale {
+			// broken as stale: the holder may still be writing, and will find
+			// its own file gone — which is why the unlock checks the name
 			os.Remove(lock)
 		}
 		time.Sleep(5 * time.Millisecond)
 	}
 }
+
+// lockSeq tells one call's lock from another's in the same process.
+var lockSeq atomic.Uint64
 
 func listPath() string { return filepath.Join(settings.Dir(), "plugins.json") }
 

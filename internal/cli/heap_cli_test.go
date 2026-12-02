@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"runtime"
 	"bytes"
 	"compress/gzip"
 	"io"
@@ -83,7 +84,7 @@ func TestHeapWritesTheRunningGatewaysProfile(t *testing.T) {
 	if raw, err := io.ReadAll(zr); err != nil || !bytes.Contains(raw, []byte("inuse_space")) {
 		t.Fatalf("not a heap profile: %v", err)
 	}
-	if info, _ := os.Stat(file); info.Mode().Perm() != 0o600 && os.PathSeparator == '/' {
+	if info, _ := os.Stat(file); runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 && os.PathSeparator == '/' {
 		t.Errorf("mode %v", info.Mode())
 	}
 	for _, want := range []string{"mem.pb.gz", "HeapAlloc", "HeapInuse", "HeapSys", "Sys ", "NumGC", "goroutines", "process"} {

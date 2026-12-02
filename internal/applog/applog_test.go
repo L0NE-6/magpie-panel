@@ -1,6 +1,7 @@
 package applog
 
 import (
+	"runtime"
 	"bytes"
 	"io"
 	"log"
@@ -61,7 +62,7 @@ func TestStartWritesTheLog(t *testing.T) {
 	}
 	if fi, err := os.Stat(path); err != nil {
 		t.Fatal(err)
-	} else if os.PathSeparator == '/' && fi.Mode().Perm() != 0o600 {
+	} else if os.PathSeparator == '/' && (runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600) {
 		t.Errorf("the log is %v, want 0600: it is the user's alone", fi.Mode().Perm())
 	}
 

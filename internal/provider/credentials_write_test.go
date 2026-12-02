@@ -1,6 +1,7 @@
 package provider
 
 import (
+	"runtime"
 	"context"
 	"encoding/json"
 	"errors"
@@ -106,7 +107,7 @@ func TestCodexRefreshFlushesAuthJSONBeforeReplacingIt(t *testing.T) {
 	if toks["refresh_token"] != "r-work-2" || toks["account_id"] != "acct-1" || got["last_refresh"] == nil {
 		t.Fatalf("auth.json after the refresh: %s", b)
 	}
-	if fi, err := os.Stat(path); err != nil || (os.PathSeparator == '/' && fi.Mode().Perm() != 0o600) {
+	if fi, err := os.Stat(path); err != nil || (os.PathSeparator == '/' && (runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600)) {
 		t.Fatalf("auth.json's mode: %v, %v", fi, err)
 	}
 }

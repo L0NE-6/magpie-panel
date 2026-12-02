@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"runtime"
 	"bytes"
 	"crypto"
 	"crypto/ecdsa"
@@ -306,7 +307,7 @@ func TestPasskeySignsInAsItsKey(t *testing.T) {
 	}
 	if fi, err := os.Stat(passkeysFile()); err != nil {
 		t.Error(err)
-	} else if fi.Mode().Perm() != 0o600 && os.PathSeparator == '/' {
+	} else if runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600 && os.PathSeparator == '/' {
 		t.Errorf("passkeys.json is %v", fi.Mode())
 	}
 }

@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"runtime"
 	"bytes"
 	"net"
 	"net/http"
@@ -65,7 +66,7 @@ func TestGoroutinesWritesTheRunningGatewaysDump(t *testing.T) {
 	if !bytes.HasPrefix(b, []byte("goroutine ")) || !bytes.Contains(b, []byte("TestGoroutinesWritesTheRunningGatewaysDump")) {
 		t.Fatalf("not this process's goroutine dump: %.300q", b)
 	}
-	if info, _ := os.Stat(file); info.Mode().Perm() != 0o600 && os.PathSeparator == '/' {
+	if info, _ := os.Stat(file); runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 && os.PathSeparator == '/' {
 		t.Errorf("mode %v", info.Mode())
 	}
 	for _, want := range []string{"stuck.txt", "process", "goroutines"} {

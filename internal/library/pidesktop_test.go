@@ -1,6 +1,7 @@
 package library
 
 import (
+	"runtime"
 	"bytes"
 	"database/sql"
 	"encoding/json"
@@ -147,7 +148,7 @@ func TestPIDesktopMCP(t *testing.T) {
 			t.Errorf("web.json has %s: %v", k, w)
 		}
 	}
-	if st, err := os.Stat(fs); err != nil || os.PathSeparator == '/' && st.Mode().Perm() != 0o600 {
+	if st, err := os.Stat(fs); err != nil || os.PathSeparator == '/' && (runtime.GOOS != "windows" && st.Mode().Perm() != 0o600) {
 		t.Errorf("a new server file is the user's alone: %v %v", st, err)
 	}
 	if got := read(t, filepath.Join(dir, "my-github.json")); !strings.Contains(got, `"description": "mine"`) {

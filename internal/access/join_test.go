@@ -1,6 +1,7 @@
 package access
 
 import (
+	"runtime"
 	"os"
 	"strings"
 	"testing"
@@ -29,7 +30,7 @@ func TestJoinPassword(t *testing.T) {
 	if string(b) == "" || strings.Contains(string(b), "long enough") {
 		t.Fatalf("join.json holds the password: %s", b)
 	}
-	if fi, _ := os.Stat(JoinPath()); fi.Mode().Perm() != 0o600 && os.PathSeparator == '/' {
+	if fi, _ := os.Stat(JoinPath()); runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600 && os.PathSeparator == '/' {
 		t.Errorf("mode %v", fi.Mode())
 	}
 	// a file that can't be parsed shuts the door

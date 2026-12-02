@@ -3,6 +3,7 @@
 package handoff
 
 import (
+	"runtime"
 	"bufio"
 	"context"
 	"encoding/json"
@@ -189,7 +190,7 @@ func TestCloseRemovesOnlyItsPointer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if fi, err := os.Stat(o.Dir()); err != nil || fi.Mode().Perm() != 0o700 {
+	if fi, err := os.Stat(o.Dir()); err != nil || runtime.GOOS != "windows" && fi.Mode().Perm() != 0o700 {
 		t.Fatalf("the sockets' folder: %v %v", fi, err)
 	}
 	o.Close()
@@ -224,7 +225,7 @@ func TestOpenWithALongTemporaryFolder(t *testing.T) {
 		t.Fatalf("no offer: %v", err)
 	}
 	defer o.Close()
-	if fi, err := os.Stat(o.Dir()); err != nil || fi.Mode().Perm() != 0o700 {
+	if fi, err := os.Stat(o.Dir()); err != nil || runtime.GOOS != "windows" && fi.Mode().Perm() != 0o700 {
 		t.Fatalf("the sockets' folder %s: %v %v", o.Dir(), fi, err)
 	}
 	cb, err := net.Listen("unix", filepath.Join(o.Dir(), "cb"))

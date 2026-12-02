@@ -1,6 +1,7 @@
 package library
 
 import (
+	"runtime"
 	"encoding/json"
 	"errors"
 	"os"
@@ -230,7 +231,7 @@ func TestLiveAgentMCPFromConfig(t *testing.T) {
 	if r := liveServer(f, "remote"); r["transport"] != "http" || r["enabled"] != true {
 		t.Errorf("remote carried over as %v", r)
 	}
-	if st, err := os.Stat(p); err != nil || os.PathSeparator == '/' && st.Mode().Perm() != 0o600 {
+	if st, err := os.Stat(p); err != nil || os.PathSeparator == '/' && (runtime.GOOS != "windows" && st.Mode().Perm() != 0o600) {
 		t.Errorf("a new file is the user's alone, as K-brain writes it: %v %v", st.Mode(), err)
 	}
 	if f.Selected != nil {

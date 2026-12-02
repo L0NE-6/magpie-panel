@@ -1,6 +1,7 @@
 package tuitools
 
 import (
+	"runtime"
 	"bufio"
 	"encoding/json"
 	"io"
@@ -214,7 +215,7 @@ func TestBridgeGuarded(t *testing.T) {
 	}
 	defer b.Close()
 	url, _ := os.ReadFile(b.callbackFile())
-	if info, _ := os.Stat(b.callbackFile()); info.Mode().Perm() != 0o600 {
+	if info, _ := os.Stat(b.callbackFile()); runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
 		t.Errorf("callback file mode %v", info.Mode().Perm())
 	}
 	for _, try := range []struct{ method, url string }{

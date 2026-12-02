@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"runtime"
 	"context"
 	"encoding/json"
 	"os"
@@ -143,7 +144,7 @@ func TestOpenMausBotBotsMoveToTheAPIEngine(t *testing.T) {
 	if want := strings.Replace(c.routines, `"model":"`+gemini+`","effort":"low"`, `"model":"antigravity/gemini-3.8-flash","variant":"low"`, 1); routines != want {
 		t.Errorf("routines:\n got %s\nwant %s", routines, want)
 	}
-	if st, err := os.Stat(filepath.Join(dir, "bots.json")); err != nil || st.Mode().Perm() != 0o600 {
+	if st, err := os.Stat(filepath.Join(dir, "bots.json")); err != nil || runtime.GOOS != "windows" && st.Mode().Perm() != 0o600 {
 		t.Errorf("bots.json's mode not kept: %v %v", st.Mode(), err)
 	}
 	if ombBotsPending(path, dir) {

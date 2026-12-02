@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"runtime"
 	"bytes"
 	"compress/gzip"
 	"io"
@@ -122,7 +123,7 @@ func TestCPUWritesTheRunningGatewaysProfile(t *testing.T) {
 	if raw, err := io.ReadAll(zr); err != nil || !bytes.Contains(raw, []byte("samples")) || !bytes.Contains(raw, []byte("nanoseconds")) {
 		t.Fatalf("not a CPU profile: %v", err)
 	}
-	if info, _ := os.Stat(m[0]); info.Mode().Perm() != 0o600 && os.PathSeparator == '/' {
+	if info, _ := os.Stat(m[0]); runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 && os.PathSeparator == '/' {
 		t.Errorf("mode %v", info.Mode())
 	}
 	for _, want := range []string{"Recording", "for 5s", "run Codex", filepath.Base(m[0]), "process", "CPU ", "of one core", "goroutines"} {

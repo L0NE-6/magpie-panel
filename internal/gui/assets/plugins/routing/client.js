@@ -3562,15 +3562,20 @@ function routingPage(part) {
       // a row another request weighed, answering that one: the header
       // tells of this request, so it says the answer is not this one's
       else if (trying.has(id)) {
+        // the request on THIS seat, not the row's: every row of cur's group
+        // carries cur's rid, so a sibling seat answering another request passed
+        // r.id === cur.id and was stamped with cur's numbers (#8670)
+        const active = trying.get(id);
+        const same = active.id === cur.id;
         // this request's progress beside the account answering it; not
         // when the account answers another request, whose numbers they are
-        const live = r.id === cur.id ? liveParts(r).map(([value]) => value).join(" · ") : "";
+        const live = same ? liveParts(active).map(([value]) => value).join(" · ") : "";
         // gone quiet, it says the numbers only: "answering…" would read as
         // the vendor still writing
-        const hushed = live && r.contentAt && Date.now() - r.contentAt >= liveQuietMs;
+        const hushed = live && active.contentAt && Date.now() - active.contentAt >= liveQuietMs;
         s = hushed ? live
-          : (r.id !== cur.id && agents.size <= 1 ? t("answering another request…") : t("answering…")) + (said && " · " + said) + (live ? " · " + live : "");
-        named = titleOf(trying.get(id));
+          : (!same && agents.size <= 1 ? t("answering another request…") : t("answering…")) + (said && " · " + said) + (live ? " · " + live : "");
+        named = titleOf(active);
       }
       else if (answered.has(id)) { s = (agents.size > 1 ? t("answered {agent}", { agent: agentName(r.agent) }) : t("answered this request")) + (said && " · " + said); named = titleOf(r); }
       else if (gave.has(id)) s = t("{status} · {fail} · passed to {agent}", { status: gave.get(id).status, fail: failWord(gave.get(id).fail, gave.get(id).rest), agent: agentName(r.agent) });

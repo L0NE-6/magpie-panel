@@ -89,6 +89,12 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         await page.waitForFunction(() => document.querySelector(".rt-sky .rt-flier.calm.away"), null, { timeout: 5000 });
         await page.waitForFunction(() => !document.querySelector(".rt-sky .rt-flier"), null, { timeout: 5000 });
         await page.waitForFunction(() => document.querySelectorAll(".rt-accts li.now").length === 2);
+        // the seat answering another request says so; it is not stamped with the
+        // selected request's numbers (#8670)
+        const says = await page.evaluate(() => [...document.querySelectorAll(".rt-accts li.now")].map((li) => li.textContent.replace(/\s+/g, " ").trim()));
+        assert.equal(says.length, 2, `two busy rows: ${JSON.stringify(says)}`);
+        assert.equal(says.filter((t) => /answering another request/.test(t)).length, 1,
+          `one of the two answers another request: ${JSON.stringify(says)}`);
         await page.waitForFunction(() => document.querySelectorAll(".rt-flows path[d]").length >= 2);
         // the wires' dashes stand still: no animation and no offset
         const dashes = () => page.evaluate(() => [...document.querySelectorAll(".rt-flows path[d]")].map((p) => getComputedStyle(p).animationName + "|" + getComputedStyle(p).strokeDashoffset).join());

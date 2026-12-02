@@ -6219,3 +6219,12 @@ body.linux .action-confirm::backdrop { -webkit-backdrop-filter: none; backdrop-f
 :where(html[data-fonts]) .relay-line.mono { font-style: var(--code-style, inherit); font-weight: var(--code-weight, inherit); font-stretch: var(--code-stretch, 100%); }
 .relay-line.err, .relay-part.err { color: var(--red); }
 .relay-wait { font-size: 12px; }
+
+/* a picker that runs past the window wraps under its name instead: "Sync by
+   itself" reached 438-453px and 467px in de at a 420px window, so "1 hour" was
+   cut off, while the rows whose pickers wrap fit (#8743) */
+@media (max-width: 560px) {
+  .row.pref { flex-wrap: wrap; row-gap: 4px; }
+  .row.pref > .val { flex-basis: 100%; margin-left: 0; }
+  .row.pref > .val .proto.pick { margin-left: 0; }
+}

@@ -66,6 +66,17 @@ func keepAliveBackoff(n int) time.Duration {
 	return min(d, 30*time.Minute)
 }
 
+// keepAliveIdleBackoff is keepAliveBackoff for a sign-in nothing waits on: the
+// same doubling, to a day, since renewing one unused can wait for a use
+// (#1885: eight tries in thirty-six minutes on a sign-in nothing consumed).
+func keepAliveIdleBackoff(n int) time.Duration {
+	d := time.Minute
+	for i := 1; i < n && d < 24*time.Hour; i++ {
+		d *= 2
+	}
+	return min(d, 24*time.Hour)
+}
+
 // pluginSignIn is a plugin account kept alive: its provider, its key in
 // plugin-auth.json, the account as magpie lists it (for its proxy) and
 // when it comes due.
@@ -171,9 +182,15 @@ func (k *signInKeeper) look(ctx context.Context, now time.Time) time.Duration {
 		case err != nil || r.Due && !r.Renewed:
 			f := k.held[d]
 			f.n++
-			hold(f, keepAliveBackoff(f.n))
+			// nothing waiting on it is tried again, but not as often: a
+			// sign-in no caller has used can wait for one (#1885)
+			wait := keepAliveBackoff(f.n)
+			if !r.Waiting {
+				wait = keepAliveIdleBackoff(f.n)
+			}
+			hold(f, wait)
 			if err != nil && !r.Waiting {
-				log.Printf("%s: renewing a sign-in nothing used: %v (tried again in %s)", s.ID, err, keepAliveBackoff(f.n))
+				log.Printf("%s: renewing a sign-in nothing used: %v (tried again in %s)", s.ID, err, wait)
 			}
 		case !r.Due:
 			// the host reckons it otherwise (a plugin updated to another

@@ -95,6 +95,16 @@ func TestCancelledSignInSavesNothing(t *testing.T) {
 	if b, _ := os.ReadFile(AuthPath()); !strings.Contains(string(b), `"tok-late"`) {
 		t.Fatalf("auth file: %s", b)
 	}
+	// a sign-in begun on one host is finished on the one after it: a plugin was
+	// loaded again, or a host that crashed was replaced (#8674)
+	c, err := Authorize(ctx, "signinend", 0, nil, NewAccount)
+	if err != nil {
+		t.Fatal(err)
+	}
+	Restart()
+	if got, err := Finish(ctx, c.Session, ""); err != nil || got != (Saved{"signinend", "signinend"}) {
+		t.Fatalf("Finish after Restart = %+v, %v", got, err)
+	}
 }
 
 // #5016: the plugin's wait is told the sign-in is over (magpie's hook:

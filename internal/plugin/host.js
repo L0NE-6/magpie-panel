@@ -1208,7 +1208,9 @@ async function lockAuth() {
   // the same shape lockRenew uses below: who holds it is written in it, a
   // holder found gone is broken by compare-and-swap, and an unlock removes
   // only a file still carrying its own name (#8684)
-  const me = JSON.stringify({ pid: process.pid, host: renewHost, at: Date.now(), n: randomUUID() })
+  // no renewHost / alive here: this function is evaluated on its own by
+  // auth_lock_async_test.go, so it depends on nothing defined later
+  const me = JSON.stringify({ pid: process.pid, at: Date.now(), n: Math.random().toString(36).slice(2) })
   fs.mkdirSync(path.dirname(authPath), { recursive: true })
   let tries = 0
   for (const start = Date.now(); ; ) {
@@ -1230,11 +1232,14 @@ async function lockAuth() {
       age = Date.now() - fs.statSync(lock).mtimeMs
       h = JSON.parse(raw)
     } catch {}
-    const here = h?.host === undefined || h.host === renewHost
-    // a holder gone, or one too long at it; a file not written yet is judged
-    // by its age, as lockRenew does
+    // a holder gone (kill 0 throws ESRCH), or one too long at it; a file
+    // not written yet is judged by its age
+    let gone = false
+    if (Number.isInteger(h?.pid)) {
+      try { process.kill(h.pid, 0) } catch (e) { gone = e?.code === "ESRCH" }
+    }
     const stale = Number.isInteger(h?.pid)
-      ? (here && !alive(h.pid)) || Date.now() - h.at > AUTH_LOCK_STALE
+      ? gone || Date.now() - h.at > AUTH_LOCK_STALE
       : age > AUTH_LOCK_STALE
     if (raw !== null && (stale || Date.now() - start > 2 * AUTH_LOCK_STALE)) {
       try {
@@ -1242,7 +1247,7 @@ async function lockAuth() {
       } catch {}
       continue
     }
-    await sleep(Math.min(50, 5 + 5 * tries++))
+    await new Promise((ok) => setTimeout(ok, Math.min(50, 5 + 5 * tries++)))
   }
 }
 

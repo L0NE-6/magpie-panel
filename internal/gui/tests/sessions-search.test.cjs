@@ -89,8 +89,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         page.on("requestfailed", (r) => { if (r.url().includes("/api/sessions/search")) aborted.push(new URL(r.url()).searchParams.get("q")); });
         const log = [];
         await page.route("**/*", serve(lang, log));
-        await page.goto("http://magpie.test/?view=providers");
-        await page.locator('#nav [data-view="sessions"]').first().click();
+        await page.goto("http://magpie.test/?view=sessions");
         const view = page.locator("#view-sessions");
         const row = (id) => view.locator(`.row.sm-sess[data-id="${id}"]`);
         await row("ses_03").waitFor();

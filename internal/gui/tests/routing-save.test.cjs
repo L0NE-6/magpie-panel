@@ -57,7 +57,7 @@ function serve(lang, posts, off = []) {
 const ROUTINGS = [
   ["", "Quota first", "额度优先"], ["order", "In order", "按顺序"], ["drain", "Until used up", "用完再换"],
   ["pace-drain", "Before expiry, one by one", "到期前逐个用完"], ["rotate", "In turn", "轮流"], ["usage", "Least used first", "用量少的优先"],
-  ["pace", "Use before expiry", "到期前用完"], ["weight", "By weight", "按权重"], ["free", "Free first", "免费优先"], ["fast", "Speed first", "速度优先"],
+  ["pace", "Use before expiry", "按配速"], ["weight", "By weight", "按权重"], ["free", "Free first", "免费优先"], ["fast", "Speed first", "速度优先"],
 ];
 const STAYS = [["", "Auto", "自动"], ["session", "Session", "整个会话"], ["turn", "Within a turn", "一轮之内"], ["off", "Off", "关闭"]];
 

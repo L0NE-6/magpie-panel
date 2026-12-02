@@ -274,16 +274,22 @@ func refuseCarried(key, who string, from provider.Protocol, body []byte, others 
 	k := key + "|" + who
 	refusedSeals.Lock()
 	r := refusedSeals.m[k]
-	fresh := false
+	stale := time.Since(r.at) > stickKeep
+	refused := len(ss) > 0
 	for _, h := range ss {
-		if !r.seals[h] || time.Since(r.at) > stickKeep {
-			fresh = true
+		if !r.seals[h] && !stale {
+			refused = false
 		}
 	}
 	refusedSeals.Unlock()
-	if !fresh {
+	if !refused {
 		return false
 	}
+	// the seals are refused by this key or account, whether this request is the
+	// one that found out or was already in flight when another did: asking again
+	// without them is what the first refusal does, and the caller asks once
+	// (resealed = 3), so a request that found them already recorded goes the
+	// same way rather than keeping the 400 (#8664)
 	noteRefused(key, who, ss)
 	return true
 }

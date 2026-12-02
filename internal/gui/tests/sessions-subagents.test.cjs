@@ -107,8 +107,7 @@ async function open(engine, lang, width, agent, t) {
   const calls = [];
   await page.addInitScript((a) => { localStorage.setItem("magpie.sessionsAgent", a); }, agent);
   await page.route("**/*", serve(lang, calls));
-  await page.goto("http://magpie.test/?view=providers");
-  await page.locator('#nav button[data-view="sessions"]').click();
+  await page.goto("http://magpie.test/?view=sessions");
   const view = page.locator("#view-sessions");
   const top = (l) => l.evaluate((e) => e.getBoundingClientRect().top);
   const still = async (l, what, click) => {

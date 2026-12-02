@@ -106,8 +106,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
     for (const width of [1100, 420]) {
       test(`${engine} ${lang} ${width}: Sessions counts a Codex conversation with its subagents once`, async (t) => {
         const { page, errors, tr, wide } = await open(engine, lang, width, t, CODEX, () => localStorage.setItem("magpie.sessionsAgent", "codex"));
-        await page.goto("http://magpie.test/?view=providers");
-        await page.locator('#nav button[data-view="sessions"]').click();
+        await page.goto("http://magpie.test/?view=sessions");
         const view = page.locator("#view-sessions");
         await view.locator('.row.sm-sess[data-id="x-1"]').waitFor();
         const two = await tr("{n} sessions", { n: 2 });
@@ -134,8 +133,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
 
       test(`${engine} ${lang} ${width}: Sessions counts a chain of subagents that loops a thread each`, async (t) => {
         const { page, errors, tr } = await open(engine, lang, width, t, LOOP, () => localStorage.setItem("magpie.sessionsAgent", "codex"));
-        await page.goto("http://magpie.test/?view=providers");
-        await page.locator('#nav button[data-view="sessions"]').click();
+        await page.goto("http://magpie.test/?view=sessions");
         const view = page.locator("#view-sessions");
         await view.locator(".sm-folder .sm-when .note").waitFor();
         assert.equal(await text(view.locator(".sm-folder .sm-when .note")), await tr("{n} sessions", { n: 2 }));

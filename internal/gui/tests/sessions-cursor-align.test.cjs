@@ -101,8 +101,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
       const errors = [], calls = [];
       page.on("pageerror", (e) => errors.push(e.message));
       await page.route("**/*", serve(lang, calls));
-      await page.goto("http://magpie.test/?view=providers");
-      await page.locator('#nav button[data-view="sessions"]').click();
+      await page.goto("http://magpie.test/?view=sessions");
       const view = page.locator("#view-sessions");
       await view.locator(".row.sm-folder").first().waitFor();
       const shut = view.locator('.row.sm-folder .fold[aria-expanded="false"]');

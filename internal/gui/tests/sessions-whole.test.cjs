@@ -114,8 +114,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
     for (const width of [1100, 420]) {
       test(`${engine} ${lang} ${width}: Sessions shows a Codex conversation whole, and the lead thread's own share`, async (t) => {
         const { page, errors, fmt, cost, tr, wide } = await open(engine, lang, width, t, () => localStorage.setItem("magpie.sessionsAgent", "codex"));
-        await page.goto("http://magpie.test/?view=providers");
-        await page.locator('#nav button[data-view="sessions"]').click();
+        await page.goto("http://magpie.test/?view=sessions");
         const view = page.locator("#view-sessions");
         const row = (id) => view.locator(`.row.sm-sess[data-id="${id}"]`);
         await row("x-1").waitFor();

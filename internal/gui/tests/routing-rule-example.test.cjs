@@ -70,13 +70,27 @@ function serve(lang, posts) {
 async function reach(page, loc) {
   const height = page.viewportSize().height;
   await page.mouse.move(Math.min(550, (page.viewportSize().width / 2) | 0), 300);
+  // boundingBox() is null until the control is laid out, and WebKit lays one out
+  // later than Chromium does on a loaded machine (#8697: the Edit button's box
+  // was null 4 runs in 4). Waiting for a box, not for an attached element.
+  const box = async () => {
+    for (let i = 0; i < 40; i++) {
+      const b = await loc.boundingBox();
+      if (b && b.height > 0) return b;
+      await page.waitForTimeout(50);
+    }
+    return null;
+  };
+  let b = await box();
+  if (!b) throw new Error(`no box for ${loc}: still null after 2s`);
   for (let i = 0; i < 30; i++) {
-    const y = (await loc.boundingBox()).y;
+    const y = b.y;
     if (y > 80 && y < height - 160) break;
     await page.mouse.wheel(0, y < 80 ? -300 : 300);
     await page.waitForTimeout(150);
+    b = (await box()) ?? b;
   }
-  return loc.boundingBox();
+  return b;
 }
 
 // reached, then clicked with the mouse

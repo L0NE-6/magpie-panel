@@ -1205,35 +1205,42 @@ const AUTH_LOCK_STALE = 10 * 1000
 
 async function lockAuth() {
   const lock = authPath + ".lock"
+  // the same shape lockRenew uses below: who holds it is written in it, a
+  // holder found gone is broken by compare-and-swap, and an unlock removes
+  // only a file still carrying its own name (#8684)
+  const me = JSON.stringify({ pid: process.pid, host: renewHost, at: Date.now(), n: randomUUID() })
   fs.mkdirSync(path.dirname(authPath), { recursive: true })
   let tries = 0
   for (const start = Date.now(); ; ) {
     try {
-      // the lock says who holds it: a holder broken as stale finds its own
-      // file gone, and must not unlink the one there now (#8684)
-      const ours = `${process.pid} ${Date.now()} ${Math.random().toString(36).slice(2)}\n`
-      const fd = fs.openSync(lock, "wx", 0o600)
-      try {
-        fs.writeSync(fd, ours)
-      } finally {
-        fs.closeSync(fd)
-      }
+      fs.writeFileSync(lock, me, { flag: "wx", mode: 0o600 })
       return () => {
         try {
-          if (fs.readFileSync(lock, "utf8") === ours) fs.unlinkSync(lock)
+          if (fs.readFileSync(lock, "utf8") === me) fs.unlinkSync(lock)
         } catch {}
       }
     } catch (e) {
       if (e?.code !== "EEXIST" && e?.code !== "EPERM" && e?.code !== "EACCES") throw e
     }
-    let old = false
+    let raw = null
+    let h = null
+    let age = 0
     try {
-      old = Date.now() - fs.statSync(lock).mtimeMs > AUTH_LOCK_STALE
+      raw = fs.readFileSync(lock, "utf8")
+      age = Date.now() - fs.statSync(lock).mtimeMs
+      h = JSON.parse(raw)
     } catch {}
-    if (old || Date.now() - start > 2 * AUTH_LOCK_STALE) {
+    const here = h?.host === undefined || h.host === renewHost
+    // a holder gone, or one too long at it; a file not written yet is judged
+    // by its age, as lockRenew does
+    const stale = Number.isInteger(h?.pid)
+      ? (here && !alive(h.pid)) || Date.now() - h.at > AUTH_LOCK_STALE
+      : age > AUTH_LOCK_STALE
+    if (raw !== null && (stale || Date.now() - start > 2 * AUTH_LOCK_STALE)) {
       try {
-        fs.unlinkSync(lock)
+        if (fs.readFileSync(lock, "utf8") === raw) fs.unlinkSync(lock)
       } catch {}
+      continue
     }
     await sleep(Math.min(50, 5 + 5 * tries++))
   }

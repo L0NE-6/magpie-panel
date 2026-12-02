@@ -62,6 +62,26 @@ function serve(lang) {
   };
 }
 
+
+// clickReq clicks one request row, and if the click times out says what was
+// actually on top of it: #8679 saw '.rt-req' resolve, report visible/enabled/
+// stable, and then time out in 'performing click action' — which is the hit
+// test finding something else at that point.
+async function clickReq(page, loc) {
+  const at = await loc.evaluate((b) => {
+    const r = b.getBoundingClientRect();
+    const x = r.x + r.width / 2;
+    const y = r.y + r.height / 2;
+    const e = document.elementFromPoint(x, y);
+    return e ? `${e.tagName.toLowerCase()}.${e.className}` : null;
+  }).catch(() => null);
+  try {
+    await loc.click();
+  } catch (e) {
+    throw new Error(`${e.message.split("\n")[0]} — on top of it: ${at ?? "nothing"}`);
+  }
+}
+
 const three = { en: "3 on", zh: "启用 3 个", "zh-TW": "啟用 3 個", ja: "3 個有効", de: "3 aktiv" };
 const one = { en: "1 on", zh: "启用 1 个", "zh-TW": "啟用 1 個", ja: "1 つ有効", de: "1 aktiv" };
 
@@ -81,14 +101,14 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
       const tail = () => page.locator(".rt-what span").textContent();
 
       // the held request: the group still has three on
-      await page.locator(".rt-req").first().click();
+      await clickReq(page, page.locator(".rt-req").first());
       await page.waitForFunction(() => document.querySelector(".rt-what b")?.textContent === "GPT-6 Astra");
       await page.waitForFunction(() => document.querySelector(".rt-steps li.why"));
       assert.ok((await tail()).includes(three[lang]), await tail());
       assert.ok(!(await tail()).includes(one[lang]), await tail());
 
       // one weighed among all three says the same
-      await page.locator(".rt-req").nth(1).click();
+      await clickReq(page, page.locator(".rt-req").nth(1));
       await page.waitForFunction(() => !/compact|压缩|壓縮|圧縮|kompri/.test(document.querySelector(".rt-steps li.why")?.textContent || "x"));
       assert.ok((await tail()).includes(three[lang]), await tail());
       assert.deepEqual(errors, []);

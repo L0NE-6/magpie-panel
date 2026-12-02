@@ -148,6 +148,10 @@ func TestGatewayBeginLargeBodyRewriteTooLargeGivesUpThatRequest(t *testing.T) {
 func TestGatewayBeginSmallBodyOrdinaryRewrite(t *testing.T) {
 	sandbox(t)
 	gatewayFixture(t, `export function onRequest(body){return {...body,note:"recalled"}}`)
+	// the hook has to answer inside GatewayBegin's eleven seconds: a cold start
+	// under load spent them, the request was kept, and the test read that as
+	// "the rewrite no longer serves the recall" (#8745)
+	warmHost(t)
 	out := gatewayRequest(t.Context(), []byte(`{"note":"original","keep":true}`), GatewayContext{})
 	if !strings.Contains(string(out), `"recalled"`) || !strings.Contains(string(out), `"keep":true`) {
 		t.Fatalf("ordinary small-body rewrite no longer serves the recall: %s", out)

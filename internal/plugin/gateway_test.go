@@ -30,6 +30,18 @@ func gatewayFixture(t *testing.T, source string) string {
 	return dir
 }
 
+// warmHost starts the plugin host outside the eleven-second first-request bound
+// GatewayBegin has, so a slow start on a loaded machine is not spent inside a
+// test's own timing (#8473, #8688, #8745).
+func warmHost(t *testing.T) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+	defer cancel()
+	if err := Warm(ctx); err != nil {
+		t.Fatalf("warming the plugin host: %v", err)
+	}
+}
+
 // TestHasGatewayLooksOnceASecond: every request asks HasGateway, so it
 // reads the plugins at most once a second (#3725), and at once after magpie
 // wrote a file of its own.

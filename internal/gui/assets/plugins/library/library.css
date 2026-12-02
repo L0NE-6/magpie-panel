@@ -811,7 +811,10 @@ input.lib-setname:focus { border-color: var(--accent); box-shadow: 0 0 0 3px col
 .lib-agentmenu .pm-note { flex: none; font-variant-numeric: tabular-nums; }
 /* a project's skills out of view are neither laid out nor painted until they near it */
 .lib-projskill { content-visibility: auto; contain-intrinsic-size: auto 76px; }
-.lib-grouphead .lib-rowacts { min-width: 26px; }
+/* room for the open-in-GitHub button and the remove one, whether this group
+   has a repository or not: the All chip ahead of them is right-aligned, so a
+   head with one button fewer moved it (#8666, ggbdpq) */
+.lib-grouphead .lib-rowacts { min-width: 54px; }
 /* narrow, a heading's trash beside its link (rigentei on X) keeps the
    chevron in the card: a closer row, no gap for empty tags, and a name
    that gives up some of the room #936 keeps for it */

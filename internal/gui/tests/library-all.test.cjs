@@ -237,6 +237,25 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         assert.equal(await page.locator("#modal").isHidden(), true);
         await page.close();
       });
+
+      // the All column of a group's head too: its trailing controls differ
+      // between a repository's group and this computer's, so the chip moves
+      // with them unless the hand is held to one width (#8666, ggbdpq)
+      await t.test(lang + ": a group head's All shares one x", async () => {
+        const posts = [];
+        const groups = base();
+        groups.skills = [
+          { name: "pdf", kind: "folder", description: "d", source: `${HOME}/skills/pdf`, agents: ["codex"], repo: "owner/repo" },
+          { name: "xlsx", kind: "folder", description: "d", source: `${HOME}/skills/xlsx`, agents: ["claude"] },
+        ];
+        groups.skillGroups = [{ name: "Mine", skills: ["xlsx"] }];
+        const page = await open(lang, "skills", posts, null, { fixture: groups });
+        const xs = await page.$$eval("#view-library .lib-grouphead .lib-ag.all", (els) =>
+          els.map((e) => Math.round(e.getBoundingClientRect().left)));
+        assert.ok(xs.length >= 2, `two group heads to compare, got ${xs.length}`);
+        assert.equal(new Set(xs).size, 1, `one x for every group head's All, got ${xs.join(",")}`);
+        await page.close();
+      });
     }
     assert.deepEqual(errors, []);
   });

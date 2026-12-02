@@ -1182,6 +1182,11 @@ func keepMovedCurrent(ctx context.Context) {
 			continue
 		}
 		if err := installPlugin(plugin.KeepWithdrawn(ctx), mv.pkg, mv.min); err != nil {
+			// one turned off is left as it is, which the comment above says:
+			// saying so every hour is noise, not a failure (#1886)
+			if strings.Contains(err.Error(), "is turned off in Plugins") {
+				continue
+			}
 			log.Printf("updating %s's plugin: %s", id, err)
 		}
 	}

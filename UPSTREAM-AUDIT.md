@@ -225,6 +225,15 @@ rewritten before merging, and the rest are proposals with a branch or a measurem
 | [#1258](https://github.com/yetone/magpie/pull/1258) | Integrated in panel | SIGTERM and SIGINT now drain and return through `Web.Wait`; SIGHUP remains signal-terminated by design. Linux subprocess test passed in Actions run `45608299051` for SIGTERM, SIGINT, SIGHUP and page Quit. Integrated as `a8377782`. |
 | [#1331](https://github.com/yetone/magpie/pull/1331) | Integrated in panel | Loopback HTTPS, constrained certificate SANs, explicit GUI trust flow and allowlisted CORS are integrated as `532f91a`; real macOS/Windows Office trust chains remain unverified. |
 
+### This fork's open pull requests, added 2026-12-03
+
+| PR | Current state | Maintenance note |
+| :--- | :--- | :--- |
+| [plugins#1657](https://github.com/magpie-community/plugins/pull/1657) | **Open, clean, 9/9 checks** | Pushed 2026-12-02; waiting on review. |
+| [plugins#1662](https://github.com/magpie-community/plugins/pull/1662) | **Open, clean, 9/9 checks** | zcode 0.1.77. |
+| [plugins#1663](https://github.com/magpie-community/plugins/pull/1663) | **Open, clean, 9/9 checks** | commandcode 0.1.29. |
+| [magpie-panel#7](https://github.com/L0NE-6/magpie-panel/pull/7) | **Open, this fork** | The two docs commits: the live check, and the enumeration above. |
+
 ## Maintenance Rules
 
 - A PR being mergeable is not proof that its behavior is safe.

@@ -815,6 +815,9 @@ input.lib-setname:focus { border-color: var(--accent); box-shadow: 0 0 0 3px col
    has a repository or not: the All chip ahead of them is right-aligned, so a
    head with one button fewer moved it (#8666, ggbdpq) */
 .lib-grouphead .lib-rowacts { min-width: 54px; }
+/* a skill's chips end the row, while a group head's All has acts and chev after
+   it: the same room on the skill row puts both columns on one x (#8666, ggbdpq) */
+.lib-row.lib-skill > .lib-agents { margin-right: 91px; }
 /* narrow, a heading's trash beside its link (rigentei on X) keeps the
    chevron in the card: a closer row, no gap for empty tags, and a name
    that gives up some of the room #936 keeps for it */

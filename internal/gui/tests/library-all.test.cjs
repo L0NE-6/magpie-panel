@@ -254,6 +254,10 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
           els.map((e) => Math.round(e.getBoundingClientRect().left)));
         assert.ok(xs.length >= 2, `two group heads to compare, got ${xs.length}`);
         assert.equal(new Set(xs).size, 1, `one x for every group head's All, got ${xs.join(",")}`);
+        // and each head against the rows under it (#8666, ggbdpq)
+        const all = await page.$$eval("#view-library .lib-row .lib-ag.all", (els) =>
+          els.map((e) => Math.round(e.getBoundingClientRect().left)));
+        assert.equal(new Set(all).size, 1, `head and rows share one x, got ${all.join(",")}`);
         await page.close();
       });
     }

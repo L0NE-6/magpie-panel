@@ -158,6 +158,34 @@ in 27 seconds when run as the focused set. Neither is a merge-only regression.
 | [#6697](https://github.com/yetone/magpie/issues/6697) | Integrated in panel as `e20be33` | Sync rebuilds a missing folder skill entry from `source.dir`, carries the dangling state across per-step reloads, removes Magpie's broken agent links, and reports skills whose source is also gone. Focused, related, race and vet checks pass. |
 | [#7740](https://github.com/yetone/magpie/issues/7740) | Integrated in panel as `e4ac00b` | The directory hash memo now persists across `magpie library sync` processes and is validated by path, type, size and mtime. The regression drops a second-process read from 6,329,271 bytes to 38,365 bytes. Focused, related, race, vet and Linux test compilation pass. |
 
+## This Fork's Own Reports (2026-12-02 → 12-03)
+
+The rows above end at #7788. These are the ones this fork reported and worked on since, with what
+came of each. Upstream is the source of truth; a branch here is a proposal, not a claim.
+
+| Issue | State | Evidence |
+| :--- | :--- | :--- |
+| [#1887](https://github.com/magpie-community/plugins/issues/1887) | **Merged upstream** in `7af452692` | `watchDir` in `internal/filememo/watch.go`: four tries, 0/50/200/500ms. Tests cover the retries and the fast path; the macOS `lstat` race itself can't be reproduced on Linux. |
+| [#1886](https://github.com/magpie-community/plugins/issues/1886) | **Merged upstream** in `c192200b6`, not as this fork wrote it | Upstream made `errPluginOff` a sentinel with `%w` and used `errors.Is`, and wrote the 73-line fixture this fork said it could not. The branch `fix/1886-off-skip` was deleted as superseded. |
+| [#1885](https://github.com/magpie-community/plugins/issues/1885) | Branch `fix/1885-idle-defer` (pushed, not merged) | `keepAliveIdleBackoff` doubles to a day for a sign-in `!r.Waiting`. Tests compare the two curves; the loop's own use of it is not covered. |
+| [#1883](https://github.com/magpie-community/plugins/issues/1883) | **Analysis only** | The 404s are retired after one hit (`modelRetired` → `provider.Retire`, 7 days); the timeout one never is, since `modelRetired` takes `(status, body)`. Needs a cross-request counter or a shorter `defaultBodyTimeout`. |
+| [#1882](https://github.com/magpie-community/plugins/issues/1882) | **Analysis only** | The 10 s bound at `agy-tui.test.mjs:1000`; proposed 30 s, and noted the alternative that the cleanup is stuck rather than slow. |
+| [#8691](https://github.com/yetone/magpie/issues/8691) | Branch `fix/8691-replace` | One line in `holdMenu`: a scroll that doesn't close the menu now re-places it. Four menu tests pass; no test distinguishes it. |
+| [#8690](https://github.com/yetone/magpie/issues/8690) | Branch `fix/8690-ast` | 18 files, 32 places, `gofmt -r` rather than a regex (the first attempt cut `st.Mode().Perm()` in half). `go vet ./...` clean. |
+| [#8689](https://github.com/yetone/magpie/issues/8689) | Branch `fix/8689-view-direct` | 12 files, 14 places, 118 tests; the two left are the ones where the click is what the test is about. |
+| [#8688](https://github.com/yetone/magpie/issues/8688) | Branch `fix/8688-warm-host` | A `warmHost(t)` helper on seven hook tests, after `#8473`'s fix. |
+| [#8666](https://github.com/yetone/magpie/issues/8666) | Branch `fix/8666-wrap` (chain of four) | The narrow All column: 154px → 0 between heads, 12px left against a skill row. The last 12 need a layout decision. |
+| [#8692](https://github.com/yetone/magpie/issues/8692) | Branch `fix/8692-took-zero` | `Took < 0` instead of `<= 0`: Windows' clock ticks at 15.6ms. |
+| [#8664](https://github.com/yetone/magpie/issues/8664) | Branch `fix/8664-refused-carried`, **no test** | `carriedSeal` only matches `SealedBy: sealResponses`, which no client JSON can produce. Documented rather than faked. |
+| [#8687](https://github.com/yetone/magpie/issues/8687) | **Analysis only** | `TestClaudeSilentTurnFailsAfterKeepalive` already uses `synctest`; the other five don't, and migrating them needs a loaded machine to verify. |
+| [#8693](https://github.com/yetone/magpie/issues/8693) | **Analysis only** | All three TTS vendors need a header `retrieveAs` doesn't take; the shape (`vendorAsk.headers`) is the maintainer's call. |
+| [#8694](https://github.com/yetone/magpie/issues/8694) | **Analysis only** | `agy(home)` is `agyIn(here(home))`, so extra roots are extra `place`s; the config key is the maintainer's call. |
+
+### What this section is not
+
+Nothing here is a claim that upstream must take it. Two of the rows above were merged, one was
+rewritten before merging, and the rest are proposals with a branch or a measurement attached.
+
 ## High-Risk Open Issues
 
 | Issue | Current state | Evidence boundary |

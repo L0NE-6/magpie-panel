@@ -53,7 +53,10 @@ func TestMaskedRecordKeepsSentAndBack(t *testing.T) {
 		t.Fatal("nothing recorded")
 	}
 	r, ok := maskrec.Get(rs[0].Key)
-	if !ok || r.Back[p] != 2 || r.Took <= 0 {
+	// Took is a duration measured by the clock, and Windows' ticks are ~15.6ms
+	// apart: a masking this fast reads 0 there, 4 runs in 20 (#8692). Only a
+	// negative one is impossible.
+	if !ok || r.Back[p] != 2 || r.Took < 0 {
 		t.Fatalf("record: %+v", r)
 	}
 	if sum := maskrec.Sum(1); sum.PutBack-before.PutBack != 2 || sum.NotPutBack-before.NotPutBack != 1 {

@@ -15546,7 +15546,11 @@ function holdMenu(box, anchor, own, scroll, done) {
   const keys = (e) => { if (e.key !== "Escape") return own(e); e.preventDefault(); e.stopPropagation(); closeProtoMenu(); anchor.focus(); };
   const outside = (e) => { if (!box.contains(e.target) && !anchor.contains(e.target)) closeProtoMenu(); };
   const resize = () => touchScreen() && anchor.isConnected ? box.placed?.() : closeProtoMenu();
-  const scrolled = (e) => keyboardMoved(e) ? anchor.isConnected && box.placed?.() : scroll(e);
+  // a scroll that doesn't close the menu moves its anchor, and the menu has to
+  // follow: renderAgents takes the view to its top and puts the reader's scroll
+  // back, and a model list answering in between opened where the button was
+  // (#8691). scrollCloses already tells the reader's scroll from the rest.
+  const scrolled = (e) => (keyboardMoved(e) || !scrollCloses(box, e)) ? anchor.isConnected && box.placed?.() : scroll(e);
   document.addEventListener("mousedown", outside, true);
   document.addEventListener("keydown", keys, true);
   document.addEventListener("scroll", scrolled, true);

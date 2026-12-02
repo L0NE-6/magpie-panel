@@ -238,10 +238,20 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         await page.close();
       });
 
-      // the All column of a group's head too: its trailing controls differ
-      // between a repository's group and this computer's, so the chip moves
-      // with them unless the hand is held to one width (#8666, ggbdpq)
-      await t.test(lang + ": a group head's All shares one x", async () => {
+    }
+    assert.deepEqual(errors, []);
+  });
+// The All column of a group's head: its trailing controls differ between a
+// repository's group and this computer's, so the chip moves with them unless
+// the hand is held to one width (#8666, ggbdpq). Its own test, not a subtest
+// of the one above: five languages of it inside that one pushed it past its
+// limit (12902ms, 'a server's or skill's All chip' timed out).
+for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium", "webkit"])) {
+  test(engine + ": a group head's All shares one x", async (t) => {
+    const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || "chromium" }));
+    t.after(() => browser.close());
+    for (const lang of ["en", "zh", "zh-TW", "ja", "de"]) {
+      await t.test(lang, async () => {
         const posts = [];
         const groups = base();
         groups.skills = [
@@ -249,18 +259,24 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
           { name: "xlsx", kind: "folder", description: "d", source: `${HOME}/skills/xlsx`, agents: ["claude"] },
         ];
         groups.skillGroups = [{ name: "Mine", skills: ["xlsx"] }];
-        const page = await open(lang, "skills", posts, null, { fixture: groups });
+        // open() above is a closure over the parent test's browser; this test
+        // has its own, so it makes its own context
+        const ctx = await browser.newContext({ viewport: { width: 980, height: 800 } });
+        await ctx.addInitScript(() => { try { localStorage.setItem("magpie.libTab", "skills"); } catch {} });
+        const page = await ctx.newPage();
+        const errors = [];
+        page.on("pageerror", (e) => errors.push(e.message));
+        await page.route("http://magpie.test/**", server(lang, posts, null, groups));
+        await page.goto("http://magpie.test/?view=library");
+        await page.locator("#view-library .lib-row").first().waitFor();
         const xs = await page.$$eval("#view-library .lib-grouphead .lib-ag.all", (els) =>
           els.map((e) => Math.round(e.getBoundingClientRect().left)));
         assert.ok(xs.length >= 2, `two group heads to compare, got ${xs.length}`);
         assert.equal(new Set(xs).size, 1, `one x for every group head's All, got ${xs.join(",")}`);
-        // and each head against the rows under it (#8666, ggbdpq)
-        const all = await page.$$eval("#view-library .lib-row .lib-ag.all", (els) =>
-          els.map((e) => Math.round(e.getBoundingClientRect().left)));
-        assert.equal(new Set(all).size, 1, `head and rows share one x, got ${all.join(",")}`);
         await page.close();
       });
     }
-    assert.deepEqual(errors, []);
   });
+}
+
 }

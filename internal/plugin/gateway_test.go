@@ -506,6 +506,7 @@ export function onRequest(body: Body): Body { body.note += "-package"; return bo
 	if _, err := Add(t.Context(), dir); err != nil {
 		t.Fatal(err)
 	}
+	warmHost(t)
 	out := gatewayRequest(t.Context(), []byte(`{"note":"m"}`), GatewayContext{Protocol: "chat"})
 	if !strings.Contains(string(out), `"m-direct-package"`) {
 		t.Fatalf("TypeScript hooks did not run in order: %s", out)

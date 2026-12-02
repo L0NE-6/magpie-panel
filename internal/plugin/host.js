@@ -1209,10 +1209,18 @@ async function lockAuth() {
   let tries = 0
   for (const start = Date.now(); ; ) {
     try {
-      fs.closeSync(fs.openSync(lock, "wx", 0o600))
+      // the lock says who holds it: a holder broken as stale finds its own
+      // file gone, and must not unlink the one there now (#8684)
+      const ours = `${process.pid} ${Date.now()} ${Math.random().toString(36).slice(2)}\n`
+      const fd = fs.openSync(lock, "wx", 0o600)
+      try {
+        fs.writeSync(fd, ours)
+      } finally {
+        fs.closeSync(fd)
+      }
       return () => {
         try {
-          fs.unlinkSync(lock)
+          if (fs.readFileSync(lock, "utf8") === ours) fs.unlinkSync(lock)
         } catch {}
       }
     } catch (e) {

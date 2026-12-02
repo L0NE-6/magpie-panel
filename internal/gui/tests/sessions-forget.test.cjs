@@ -61,13 +61,12 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
       page.on("pageerror", (e) => errors.push(e.message));
       const calls = [];
       await page.route("**/*", serve(lang, calls));
-      await page.goto("http://magpie.test/?view=providers");
+      await page.goto("http://magpie.test/?view=sessions");
       const tr = (k, v) => page.evaluate(([k, v]) => t(k, v), [k, v]);
       if (lang !== "en") {
         const missing = await page.evaluate(([lang, keys]) => keys.filter((k) => !I18N[lang]?.[k]), [lang, Object.values(KEYS)]);
         assert.deepEqual(missing, [], `every new string has its ${lang}`);
       }
-      await page.locator('#nav button[data-view="sessions"]').click();
       const view = page.locator("#view-sessions");
       const row = view.locator(".sm-sess").filter({ hasText: "Flaky test hunt" });
       await row.waitFor();

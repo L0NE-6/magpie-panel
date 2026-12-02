@@ -1,6 +1,7 @@
 package sessions
 
 import (
+	"runtime"
 	"bytes"
 	"encoding/json"
 	"os"
@@ -121,7 +122,7 @@ func TestKeptCallsHoldNoText(t *testing.T) {
 				t.Fatalf("%q kept in %s", w, b)
 			}
 		}
-		if fi, _ := os.Stat(p); fi.Mode().Perm()&0o077 != 0 {
+		if fi, _ := os.Stat(p); runtime.GOOS != "windows" && fi.Mode().Perm()&0o077 != 0 {
 			t.Fatalf("kept file mode %v", fi.Mode())
 		}
 	}

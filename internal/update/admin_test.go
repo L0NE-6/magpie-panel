@@ -119,7 +119,7 @@ func TestAdminSwapScript(t *testing.T) {
 	if b, _ := os.ReadFile(exe); string(b) != "new" {
 		t.Errorf("exe = %q", b)
 	}
-	if fi, err := os.Stat(exe); err != nil || fi.Mode().Perm()&0o111 == 0 {
+	if fi, err := os.Stat(exe); err != nil || runtime.GOOS != "windows" && fi.Mode().Perm()&0o111 == 0 {
 		t.Errorf("exe can't be run: %v %v", fi, err)
 	}
 	if left, _ := os.ReadDir(filepath.Dir(exe)); len(left) != 1 {

@@ -230,7 +230,7 @@ func TestQwenPawConnect(t *testing.T) {
 		t.Errorf("kimi/k2-vision: %s", v.Raw)
 	}
 	if runtime.GOOS != "windows" {
-		if st, _ := os.Stat(prov); st.Mode().Perm()&0o077 != 0 {
+		if st, _ := os.Stat(prov); runtime.GOOS != "windows" && st.Mode().Perm()&0o077 != 0 {
 			t.Errorf("provider file mode %v, want the user's alone", st.Mode().Perm())
 		}
 	}

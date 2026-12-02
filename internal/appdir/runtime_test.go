@@ -119,7 +119,7 @@ func TestRuntimeMigrationAcrossFilesystems(t *testing.T) {
 	if b, err := os.ReadFile(got); err != nil || string(b) != "x" {
 		t.Fatalf("copied runtime = %q, %v", b, err)
 	}
-	if fi, err := os.Stat(got); err != nil || fi.Mode().Perm()&0o111 == 0 {
+	if fi, err := os.Stat(got); err != nil || runtime.GOOS != "windows" && fi.Mode().Perm()&0o111 == 0 {
 		t.Fatalf("executable mode lost: %v", err)
 	}
 	if link, err := os.Readlink(filepath.Join(filepath.Dir(got), "bun")); err != nil || link != "magpie-bun" {

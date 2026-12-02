@@ -815,6 +815,8 @@ input.lib-setname:focus { border-color: var(--accent); box-shadow: 0 0 0 3px col
    has a repository or not: the All chip ahead of them is right-aligned, so a
    head with one button fewer moved it (#8666, ggbdpq) */
 .lib-grouphead .lib-rowacts { min-width: 54px; }
+/* a skill row's actions come after its chips, as a group head's do */
+.lib-row.lib-skill > .lib-rowacts { order: 1; }
 /* a skill's chips end the row, while a group head's All has acts and chev after
    it: the same room on the skill row puts both columns on one x (#8666, ggbdpq) */
 .lib-row.lib-skill > .lib-agents { margin-right: 91px; }
@@ -1333,3 +1335,11 @@ button.row.lib-mcpfailrow:focus-visible { outline: 2px solid var(--accent); outl
 .pa-row { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; column-gap: 10px; min-height: 36px; padding: 0 12px; }
 .pa-row .art-ic { justify-content: center; }
 .pa-ago { font-size: 11px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* a head's tags take a line of their own, so the All chip ahead of the hand no
+   longer moves with their width (ggbdpq on #8666). The block above is
+   `not all and (max-width: 560px)` — it is the WIDE one; this is the narrow. */
+@media (max-width: 560px) {
+  .lib-row.lib-grouphead { flex-wrap: wrap; }
+  .lib-grouphead > .lib-tags { order: 1; flex-basis: 100%; justify-content: flex-start; }
+}

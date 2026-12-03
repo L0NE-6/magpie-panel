@@ -49,7 +49,9 @@ function library() {
 function server(lang) {
   return async (route) => {
     const url = new URL(route.request().url());
-    const json = (data) => route.fulfill({ json: data });
+    // WebKit reads a fulfilled response without this as an access-control
+    // failure and reports it as a page error; Chromium does not (#8749)
+    const json = (data) => route.fulfill({ json: data, headers: { "Access-Control-Allow-Origin": "*" } });
     if (url.pathname === "/boot.js") return route.fulfill({ contentType: "text/javascript", body: `window.bootPrefs = {lang:"${lang}",theme:"light",web:true};` });
     if (url.pathname === "/wails/runtime.js") return route.fulfill({ contentType: "text/javascript", body: "export const Window = {};" });
     if (url.pathname === "/api/state") return json({ agents: [], profiles: [], settings: { lang, theme: "light" } });
@@ -80,7 +82,13 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         page.setDefaultTimeout(8000);
         page.setDefaultNavigationTimeout(60000);
         const errors = [];
-        page.on("pageerror", (e) => errors.push(e.message));
+        // open() reloads the page to set its tab, which aborts the /api/* reads
+        // the first load had in flight. WebKit reports each abort as a page
+        // error — "… due to access control checks." — where Chromium says
+        // nothing; they are this test's own reload, not the page's failure
+        // (#8749: 11 of its subtests red on WebKit alone).
+        const aborted = (message) => /^\/?magpie\.test\/api\/[^ ]* due to access control checks\.$/.test(message);
+        page.on("pageerror", (e) => { if (!aborted(e.message)) errors.push(e.message) });
         await page.route("**/*", server(lang));
         const v = page.locator("#view-library");
         let tab = "skills";

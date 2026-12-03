@@ -33,7 +33,15 @@ function lift(header) {
   assert.notEqual(end, -1, `${header} is not closed at the left margin`);
   return source.slice(start, end + 2);
 }
-const loadUsageSource = lift("async function loadUsage(asked) {");
+// by name, whatever its parameters are now: the signature went from (asked)
+// to (asked, range) in 84d78299b and this lookup went dark, so none of the
+// cases below ran and the stale-answer guard covered nothing (#8748)
+function liftByName(name) {
+  const at = source.search(new RegExp(`^async function ${name}\\(`, "m"));
+  assert.notEqual(at, -1, `app.js no longer has async function ${name}(`);
+  return lift(source.slice(at, source.indexOf("\n", at) + 1));
+}
+const loadUsageSource = liftByName("loadUsage");
 // an asked read goes through quotasOpened (#1588), which asks only once in
 // QUOTAS_OPEN_GAP; both are lifted with loadUsage, so a page() without them
 // can't stop loadUsage before it reads (#1632)

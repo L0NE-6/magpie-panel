@@ -39,7 +39,10 @@ function fixture() {
     if (url.pathname === "/api/groups") return json({ groups: [] });
     if (url.pathname === "/api/login/usage") return json(Object.fromEntries(logins.map((l, i) => [l.user, { windows: Array.from({ length: i % 3 + 1 }, () => ({ label: "Weekly", used: 10, limit: 100 })) }])));
     if (request.method() === "POST" && url.pathname.startsWith("/api/")) {
-      const body = request.postDataJSON();
+      // a POST with no body reads as null here, and WebKit sends one where
+      // Chromium sends {}: /api/update/using reached the lookup below as null
+      // and threw "Cannot read properties of null (reading 'id')" (#8755)
+      const body = request.postDataJSON() || {};
       f.posted.push({ action: url.pathname, body });
       if (url.pathname === "/api/agents/arrange") { state.settings.agentOrder = body.order; return json(state.settings); }
       const p = providers.providers.find(p => p.id === (body.id || body.agent));

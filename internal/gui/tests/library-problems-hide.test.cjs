@@ -371,6 +371,12 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
           const where = `${web ? "browser" : "window"} ${width}px`;
           const { page } = await open(lang, [grok, grokSkill], { width, web });
           await card(page).waitFor();
+          // the close button gets its box a frame after the card is there;
+          // measuring it before that read 0 wide in one run of three (#8750)
+          await page.waitForFunction((sel) => {
+            const x = document.querySelector(sel)?.querySelector(".lib-x");
+            return !!x && x.getBoundingClientRect().width > 0;
+          }, `${lib} > .lib-problems`);
           assert.equal(await hideOf(page, lang).count(), 1, where);
           const fit = await card(page).evaluate((c) => {
             const box = c.getBoundingClientRect(), x = c.querySelector(".lib-x").getBoundingClientRect(), again = c.querySelector(".lib-problems-head .action").getBoundingClientRect();

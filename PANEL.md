@@ -15,11 +15,11 @@ production installs.
 
 ## Snapshot
 
-Live check on **2026-11-27 14:48 CST**:
+Live check on **2026-12-03 09:19 CST**:
 
-- 5,273 open issues;
+- 5,856 open issues;
 - 16 open pull requests;
-- upstream `main` at `63f724e1`.
+- upstream `main` at `72c234c40`.
 
 Counts are a snapshot and must be refreshed live.
 
